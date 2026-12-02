@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wavefunction lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'},startup:{typeset:false}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<style>
+:root{
+  --bg:#EDF0F5; --stage:#E4E9F0; --panel:#FBFCFD; --ink:#172033; --ink2:#5A667C; --rule:#D2D9E4;
+  --accent:#A86A12; --c2:#2C64B8; --pot:#C2453A; --good:#2F7D55;
+  --serif:"Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --sans:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1522; --stage:#121A2A; --panel:#161F31; --ink:#E5EAF2; --ink2:#8F9CB2; --rule:#26324A;
+    --accent:#F0B44C; --c2:#78B2FF; --pot:#F07563; --good:#6FD39C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1522; --stage:#121A2A; --panel:#161F31; --ink:#E5EAF2; --ink2:#8F9CB2; --rule:#26324A;
+  --accent:#F0B44C; --c2:#78B2FF; --pot:#F07563; --good:#6FD39C; color-scheme:dark;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:16px;padding:8px 14px;border-bottom:1px solid var(--rule);background:var(--panel);min-width:0}
+.brand{display:flex;flex-direction:column;line-height:1.15;flex:none}
+.brand b{font:600 17px var(--serif)}
+.brand small{color:var(--ink2);font-size:11.5px}
+.exps{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:thin;justify-content:center}
+.exps button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid transparent;background:none;padding:5px 10px;border-radius:8px;cursor:pointer;color:var(--ink2);font-size:13px}
+.exps button i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--rule);font-size:10.5px}
+.exps button.open{color:var(--ink)}
+.exps button.open i{border-color:var(--c2);color:var(--c2)}
+.exps button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.exps button[aria-pressed="true"] i{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.exps .sep{width:1px;background:var(--rule);margin:4px 6px;flex:none}
+.acts{display:flex;gap:6px;flex:none}
+.btn{border:1px solid var(--rule);background:var(--panel);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+.btn:hover{border-color:var(--ink2)}
+.btn[aria-pressed="true"],.btn.primary{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.main.noside{grid-template-columns:minmax(0,1fr)}
+.main.noside .side{display:none}
+.col{display:grid;grid-template-rows:minmax(0,1fr) 220px;min-height:0;min-width:0}
+.col.noplots{grid-template-rows:minmax(0,1fr)}
+.col.noplots .plots{display:none}
+.stage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,var(--stage),var(--bg))}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.ov{position:absolute;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ov>*{pointer-events:auto}
+.ov.tl{left:12px;top:10px}.ov.tr{right:12px;top:10px;align-items:flex-end}.ov.bl{left:12px;bottom:10px}.ov.br{right:12px;bottom:10px;align-items:flex-end;text-align:right}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--panel) 85%,transparent)}
+.seg button{border:0;background:none;padding:5px 10px;cursor:pointer;font-size:12.5px;color:var(--ink2)}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.cap{font-size:12px;color:var(--ink2);max-width:52ch;text-shadow:0 0 6px var(--stage)}
+.wheel{display:inline-block;width:14px;height:14px;border-radius:50%;background:conic-gradient(from 90deg,hsl(0 72% 55%),hsl(90 72% 55%),hsl(180 72% 55%),hsl(270 72% 55%),hsl(360 72% 55%));vertical-align:-3px;margin-right:6px}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--rule);border-radius:10px;background:color-mix(in srgb,var(--panel) 90%,transparent)}
+.transport label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+.transport input[type=range]{width:90px;accent-color:var(--accent)}
+.transport input[type=checkbox]{accent-color:var(--accent)}
+.transport output{font-variant-numeric:tabular-nums;min-width:3.2ch}
+#spinStage{position:absolute;inset:56px 16px 64px;display:flex;flex-direction:column;gap:10px}
+#spinStage[hidden]{display:none}
+.sites{display:flex;gap:3px;flex:none}
+.site{flex:1 1 0;min-width:0;height:58px;border:1px solid var(--rule);background:var(--panel);border-radius:6px;position:relative;cursor:pointer;padding:0;overflow:hidden}
+.site span{position:absolute;left:20%;right:20%;top:50%;height:44%;transform-origin:50% 0;border-radius:3px}
+.site::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--rule)}
+.site em{position:absolute;bottom:1px;left:0;right:0;font-style:normal;font-size:10px;color:var(--ink2);text-align:center}
+#heat{flex:1;min-height:0;width:100%;image-rendering:pixelated;border:1px solid var(--rule);border-radius:6px}
+.plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);background:var(--panel);min-height:0}
+.plots canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.plots>div{min-width:0;min-height:0;border-left:1px solid var(--rule)}
+.plots>div:first-child{border-left:0}
+.side{border-left:1px solid var(--rule);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.stabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--rule)}
+.stabs button{border:0;background:none;padding:10px 4px;cursor:pointer;color:var(--ink2);border-bottom:2px solid transparent}
+.stabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.sbody{overflow-y:auto;padding:14px 16px 24px}
+.desc{color:var(--ink2);margin:0 0 12px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:10px 0 0;font-size:13.5px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--ink2)}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:4px 0 0}
+.ctl select{grid-column:1/-1;width:100%;padding:6px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--bg)}
+.ctl.chk{display:flex;align-items:center;gap:8px}
+.ctl.chk input{accent-color:var(--accent);width:16px;height:16px}
+.help{grid-column:1/-1;color:var(--ink2);font-size:12px;margin:2px 0 0}
+.live{font-size:11px;color:var(--good);margin-left:6px}
+.acts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.note{color:var(--ink2);font-size:12.5px;margin:16px 0 0}
+.gridinfo{color:var(--ink2);font-size:12px;margin:4px 0 0}
+.restore{width:100%;margin-top:14px}
+.sec{font:600 14.5px var(--serif);margin:18px 0 8px;color:var(--ink)}
+.sec:first-child{margin-top:0}
+.eq{overflow-x:auto;margin:6px 0;padding:6px 0;font-size:13px;text-align:center}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--ink2)}
+.eq mjx-container{font-family:initial;color:var(--ink)}
+.box{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:13px;background:var(--bg)}
+dl.defs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
+dl.defs dt{font-family:var(--serif);font-style:italic;color:var(--accent)}
+dl.defs dd{margin:0;color:var(--ink2)}
+table.diag{width:100%;border-collapse:collapse;font-size:13px}
+table.diag td{padding:3px 0;border-bottom:1px solid var(--rule)}
+table.diag td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table.diag td:first-child{color:var(--ink2)}
+.learn h4{font:600 14px var(--serif);margin:16px 0 4px}
+.learn h4:first-child{margin-top:0}
+.learn p{margin:0 0 6px}
+.learn details{border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:14px}
+.learn summary{cursor:pointer;font-weight:500}
+dialog{border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:20px 22px}
+dialog::backdrop{background:rgba(10,14,22,.5)}
+dialog h2{font:600 22px var(--serif);margin:0 0 10px}
+dialog p{margin:0 0 10px}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);padding:20px;text-align:center}
+
+.expwrap{position:relative}
+.menu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:250px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.25);z-index:5;display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{display:flex;justify-content:space-between;gap:16px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13px}
+.menu button:hover,.menu button:focus-visible{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.menu small{color:var(--ink2)}
+.menu button[hidden]{display:none}
+.menu hr{border:0;border-top:1px solid var(--rule);margin:4px 2px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+@media (max-width:900px){
+  .app{height:auto;min-height:100%}
+  .top{flex-wrap:wrap}
+  .exps{order:3;flex-basis:100%;justify-content:flex-start}
+  .main,.main.noside{grid-template-columns:minmax(0,1fr)}
+  .col{grid-template-rows:62vh auto}
+  .col.noplots{grid-template-rows:62vh}
+  .plots{grid-template-columns:minmax(0,1fr)}
+  .plots>div{height:190px;border-left:0;border-top:1px solid var(--rule)}
+  .side{border-left:0;border-top:1px solid var(--rule)}
+  .sbody{overflow:visible}
+  .ov.br{display:none}
+  .ov.tl{right:12px}
+  .ov.tl .cap{display:none}
+  .ov.tr{top:46px;left:12px;right:12px;flex-direction:row;align-items:center;justify-content:space-between}
+  .seg{max-width:100%;overflow-x:auto}
+  .seg button{padding:5px 8px;font-size:12px;white-space:nowrap}
+  #bCam{padding:5px 8px;font-size:12px;white-space:nowrap}
+  #spinStage{inset:90px 12px 120px}
+  .transport input[type=range]{width:70px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>Wavefunction lab</b><small>ħ = 1, dimensionless units</small></div>
+    <nav class="exps" id="exps" aria-label="Experiments"></nav>
+    <div class="acts">
+      <button class="btn" id="bGuide">Guide</button>
+      <button class="btn" id="bPanel" aria-pressed="true">Panel</button>
+      <button class="btn" id="bPlots" aria-pressed="true">Plots</button>
+    </div>
+  </header>
+  <main class="main" id="main">
+    <section class="col" id="col">
+      <div class="stage" id="stage">
+        <canvas id="gl" aria-label="3D view of the wavefunction. Drag to rotate, scroll or pinch to zoom."></canvas>
+        <div id="spinStage" hidden>
+          <div class="sites" id="sites"></div>
+          <canvas id="heat" aria-label="Magnetization by site and time"></canvas>
+        </div>
+        <div class="ov tl">
+          <div class="seg" id="views"></div>
+          <div class="cap" id="viewCap"></div>
+        </div>
+        <div class="ov tr">
+          <div class="seg" id="cams"></div>
+          <button class="btn" id="bCam">Reset camera</button>
+        </div>
+        <div class="ov bl">
+          <div class="transport">
+            <button class="btn primary" id="bPlay">Pause</button>
+            <button class="btn" id="bReset">Reset</button>
+            <span class="expwrap"><button class="btn" id="bExport" aria-haspopup="true" aria-expanded="false">Export</button>
+              <div class="menu" id="expMenu" role="menu" hidden>
+                <button role="menuitem" data-x="series">Time series <small>CSV</small></button>
+                <button role="menuitem" data-x="snap">Current state <small>CSV</small></button>
+                <button role="menuitem" data-x="samples" id="mSamples">Measurement samples <small>CSV</small></button>
+                <button role="menuitem" data-x="json">Parameters of this run <small>JSON</small></button>
+                <hr>
+                <button role="menuitem" data-x="load">Load parameters from JSON…</button>
+              </div></span>
+            <input type="file" id="jsonIn" accept=".json,application/json" hidden>
+            <label>Speed <input type="range" id="speed" min="0.25" max="4" step="0.25" value="1"><output id="speedO">1×</output></label>
+            <label id="lHist"><input type="checkbox" id="hist" checked> Density history surface</label>
+            <label id="lAuto"><input type="checkbox" id="auto"> Auto-scale height</label>
+          </div>
+        </div>
+        <div class="ov br"><div class="cap">Hover a plot to read values.<br>A plot of a quantum model, not a picture of a particle.</div></div>
+      </div>
+      <div class="plots" id="plots">
+        <div><canvas id="p0"></canvas></div>
+        <div><canvas id="p1"></canvas></div>
+        <div><canvas id="p2"></canvas></div>
+      </div>
+    </section>
+    <aside class="side" id="side">
+      <div class="stabs" role="tablist" aria-label="Side panel">
+        <button role="tab" id="tParams" aria-selected="true">Parameters</button>
+        <button role="tab" id="tInsp" aria-selected="false">Inspector</button>
+        <button role="tab" id="tLearn" aria-selected="false">Learn</button>
+      </div>
+      <div class="sbody" id="sbody">
+        <div id="paneParams"></div>
+        <div id="paneInsp" hidden></div>
+        <div id="paneLearn" class="learn" hidden></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="copyDlg">
+  <h2 id="copyTitle">Copy the data</h2>
+  <p>This view can’t save files directly. Copy the text below into a new file with the name shown.</p>
+  <p><b id="copyName"></b></p>
+  <textarea id="copyText" readonly rows="10" style="width:100%;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px"></textarea>
+  <div class="acts2"><button class="btn primary" id="copyBtn">Copy to clipboard</button><form method="dialog"><button class="btn">Close</button></form></div>
+</dialog>
+<dialog id="guide">
+  <h2>How to use the lab</h2>
+  <p>Pick an experiment along the top. Experiments 1 to 5 cover single-particle basics. Experiments 6 to 8 add open systems and many-body physics: decoherence, two interacting particles and a noisy spin chain.</p>
+  <p>Drag the 3D view to rotate it and scroll or pinch to zoom. The buttons at the top right jump to fixed views: Front shows x against Re ψ, Top shows x against Im ψ, and End looks down the axis so you see the phase rotate.</p>
+  <p>The buttons at the top left choose what the 3D view draws. Combined puts Re ψ and Im ψ on two axes so ψ traces a spiral, with the |ψ|² ribbon colored by phase.</p>
+  <p>Parameters rebuild the state when you change them, except those marked “live”, which apply instantly. Inspector shows the equations and live diagnostics. Learn explains what to look for.</p>
+  <p>Export saves the time series or the current state as CSV, and the run’s parameters as JSON. Loading that JSON later rebuilds the same run.</p>
+  <p>Use Panel and Plots to hide the side panel or the bottom plots and give the 3D view more room.</p>
+  <form method="dialog"><button class="btn primary">Got it</button></form>
+</dialog>
+<script>
+// ================= Numerical core =================
+function makeFFT(n){
+  const levels=Math.round(Math.log2(n)), rev=new Uint32Array(n);
+  for(let i=0;i<n;i++){ let r=0,x=i; for(let b=0;b<levels;b++){ r=(r<<1)|(x&1); x>>=1; } rev[i]=r; }
+  const cs=new Float64Array(n/2), sn=new Float64Array(n/2);
+  for(let i=0;i<n/2;i++){ cs[i]=Math.cos(2*Math.PI*i/n); sn[i]=Math.sin(2*Math.PI*i/n); }
+  return function(re,im,inverse){
+    for(let i=0;i<n;i++){ const j=rev[i]; if(j>i){ let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t; } }
+    for(let size=2;size<=n;size<<=1){ const half=size>>1, step=n/size;
+      for(let i=0;i<n;i+=size) for(let j=0,k=0;j<half;j++,k+=step){
+        const wr=cs[k], wi=inverse?sn[k]:-sn[k], a=i+j, b=a+half;
+        const tr=re[b]*wr-im[b]*wi, ti=re[b]*wi+im[b]*wr;
+        re[b]=re[a]-tr; im[b]=im[a]-ti; re[a]+=tr; im[a]+=ti; } }
+    if(inverse){ const f=1/n; for(let i=0;i<n;i++){ re[i]*=f; im[i]*=f; } }
+  };
+}
+let _spare=null;
+function gauss(rand){ rand=rand||Math.random;
+  if(_spare!==null&&rand===Math.random){ const s=_spare; _spare=null; return s; }
+  let u=0; while(u===0) u=rand(); const v=rand(), r=Math.sqrt(-2*Math.log(u));
+  if(rand===Math.random) _spare=r*Math.sin(2*Math.PI*v); return r*Math.cos(2*Math.PI*v); }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+// ---------- 1D grid with hard walls; interior points only ----------
+class Grid1D{
+  constructor(xmin,xmax,dx){
+    this.xmin=xmin; this.xmax=xmax; const n=Math.max(16,Math.round((xmax-xmin)/dx)-1);
+    this.n=n; this.dx=(xmax-xmin)/(n+1); this.x=new Float64Array(n);
+    for(let i=0;i<n;i++) this.x[i]=xmin+(i+1)*this.dx;
+  }
+}
+// Crank–Nicolson: (1 + i dt H/2) psi' = (1 - i dt H/2) psi, H = -1/(2m) d2 + V - iW
+class CN{
+  constructor(grid,m,dt,V,W){ this.g=grid; this.m=m; this.dt=dt; const n=grid.n;
+    this.cpr=new Float64Array(n); this.cpi=new Float64Array(n); this.idr=new Float64Array(n); this.idi=new Float64Array(n);
+    this.br=new Float64Array(n); this.bi=new Float64Array(n); this.dr=new Float64Array(n); this.di=new Float64Array(n);
+    this.setup(V,W); }
+  setup(V,W){
+    const n=this.g.n, dx=this.g.dx, r=this.dt/2, t=1/(2*this.m*dx*dx);
+    this.V=V; this.W=W||new Float64Array(n);
+    // A: diag (1 + r W_i) + i r (2t + V_i), off  i(-r t);  B: diag (1 - r W_i) - i r(2t+V_i), off i(r t)
+    this.oi=-r*t; this.boi=r*t;
+    for(let i=0;i<n;i++){ this.br[i]=1-r*this.W[i]; this.bi[i]=-r*(2*t+V[i]); }
+    // Thomas factors for A (constant off-diagonal o = i*oi)
+    const oi=this.oi; let pcr=0,pci=0;
+    for(let i=0;i<n;i++){
+      const ar=1+r*this.W[i], ai=r*(2*t+V[i]);
+      // denom = a - o*cp_{i-1};  o*cp = (i oi)(pcr + i pci) = -oi*pci + i oi*pcr
+      const dr=ar-(-oi*pci), di=ai-(oi*pcr);
+      const den=dr*dr+di*di, ir=dr/den, ii=-di/den; this.idr[i]=ir; this.idi[i]=ii;
+      // cp = o / denom = (i oi)*(ir + i ii) = -oi*ii + i oi*ir
+      pcr=-oi*ii; pci=oi*ir; this.cpr[i]=pcr; this.cpi[i]=pci; }
+  }
+  step(re,im){
+    const n=this.g.n, br=this.br, bi=this.bi, boi=this.boi, oi=this.oi, dr=this.dr, di=this.di;
+    // rhs = B psi
+    for(let i=0;i<n;i++){
+      let sr=re[i]*br[i]-im[i]*bi[i], si=re[i]*bi[i]+im[i]*br[i];
+      let nr=0,ni=0; if(i>0){ nr+=re[i-1]; ni+=im[i-1]; } if(i<n-1){ nr+=re[i+1]; ni+=im[i+1]; }
+      sr+=-boi*ni; si+=boi*nr; dr[i]=sr; di[i]=si; }
+    // forward: d'_i = (d_i - o d'_{i-1}) * invden_i
+    let pr=0,pi=0;
+    for(let i=0;i<n;i++){ let ur=dr[i]-(-oi*pi), ui=di[i]-(oi*pr);
+      const ir=this.idr[i], ii=this.idi[i]; pr=ur*ir-ui*ii; pi=ur*ii+ui*ir; dr[i]=pr; di[i]=pi; }
+    re[n-1]=dr[n-1]; im[n-1]=di[n-1];
+    for(let i=n-2;i>=0;i--){ const cr=this.cpr[i], ci=this.cpi[i], xr=re[i+1], xi=im[i+1];
+      re[i]=dr[i]-(cr*xr-ci*xi); im[i]=di[i]-(cr*xi+ci*xr); }
+  }
+}
+// lowest k eigenpairs of the discretized H (real symmetric tridiagonal)
+function eigenstates(grid,m,V,k){
+  const n=grid.n, dx=grid.dx, t=1/(2*m*dx*dx), d=new Float64Array(n);
+  let lo=Infinity, hi=-Infinity; for(let i=0;i<n;i++){ d[i]=2*t+V[i]; lo=Math.min(lo,d[i]-2*t); hi=Math.max(hi,d[i]+2*t); }
+  const e2=t*t;
+  const count=l=>{ let c=0,q=1; for(let i=0;i<n;i++){ q=d[i]-l-(i?e2/q:0); if(q===0) q=1e-300; if(q<0) c++; } return c; };
+  const vals=[], vecs=[];
+  for(let j=0;j<k&&j<n;j++){
+    let a=lo, b=hi; for(let it=0;it<100;it++){ const mid=(a+b)/2; if(count(mid)>j) b=mid; else a=mid; }
+    const lam=(a+b)/2; vals.push(lam);
+    // inverse iteration
+    let x=new Float64Array(n).fill(1); const mu=lam+1e-9*(Math.abs(lam)+1);
+    for(let it=0;it<4;it++){
+      const cp=new Float64Array(n), dp=new Float64Array(n);
+      let den=d[0]-mu; if(Math.abs(den)<1e-14) den=1e-14; cp[0]=-t/den; dp[0]=x[0]/den;
+      for(let i=1;i<n;i++){ den=d[i]-mu-(-t)*cp[i-1]; if(Math.abs(den)<1e-14) den=1e-14; cp[i]=-t/den; dp[i]=(x[i]-(-t)*dp[i-1])/den; }
+      const y=new Float64Array(n); y[n-1]=dp[n-1]; for(let i=n-2;i>=0;i--) y[i]=dp[i]-cp[i]*y[i+1];
+      let s=0; for(let i=0;i<n;i++) s+=y[i]*y[i]; s=Math.sqrt(s*dx); for(let i=0;i<n;i++) y[i]/=s; x=y; }
+    // sign: first lobe positive
+    let mx=0; for(let i=0;i<n;i++) mx=Math.max(mx,Math.abs(x[i]));
+    for(let i=0;i<n;i++) if(Math.abs(x[i])>0.1*mx){ if(x[i]<0) for(let q=0;q<n;q++) x[q]=-x[q]; break; }
+    vecs.push(x);
+  }
+  return {vals,vecs};
+}
+function observables(grid,m,V,re,im){
+  const n=grid.n, dx=grid.dx; let N=0,X=0,X2=0,P=0,T=0,U=0;
+  for(let i=0;i<n;i++){ const p=re[i]*re[i]+im[i]*im[i]; N+=p; X+=p*grid.x[i]; X2+=p*grid.x[i]*grid.x[i]; U+=p*V[i];
+    const rp=i<n-1?re[i+1]:0, ip=i<n-1?im[i+1]:0, rm=i>0?re[i-1]:0, imm=i>0?im[i-1]:0;
+    P+=re[i]*(ip-imm)-im[i]*(rp-rm);
+    T+=(rp-re[i])**2+(ip-im[i])**2; }
+  T+=re[0]**2+im[0]**2; // left wall term
+  N*=dx; if(N<=0) return {norm:0,X:0,sx:0,P:0,T:0,U:0,E:0};
+  X=X*dx/N; X2=X2*dx/N; P=P/2/N; T=T/(2*m*dx)/N; U=U*dx/N;
+  return {norm:N,X,sx:Math.sqrt(Math.max(0,X2-X*X)),P,T,U,E:T+U};
+}
+function gaussPacket(grid,x0,sig,k0,re,im,amp,phase){ amp=amp??1; phase=phase||0;
+  for(let i=0;i<grid.n;i++){ const x=grid.x[i], a=amp*Math.exp(-((x-x0)**2)/(4*sig*sig)), ph=k0*(x-x0)+phase; re[i]+=a*Math.cos(ph); im[i]+=a*Math.sin(ph); } }
+function normalize(grid,re,im){ let s=0; for(let i=0;i<grid.n;i++) s+=re[i]*re[i]+im[i]*im[i]; s=Math.sqrt(s*grid.dx); if(s>0) for(let i=0;i<grid.n;i++){ re[i]/=s; im[i]/=s; } return s; }
+
+// ===== Two interacting particles on a line =====
+class Two1D{
+  constructor(){
+    this.N=128; this.L=40; this.dx=this.L/this.N;
+    const N=this.N;
+    this.x=new Float64Array(N); this.k=new Float64Array(N);
+    for(let i=0;i<N;i++){ this.x[i]=-this.L/2+i*this.dx; const j=i<N/2?i:i-N; this.k[i]=2*Math.PI*j/this.L; }
+    this.fft=makeFFT(N);
+    this.re=new Float64Array(N*N); this.im=new Float64Array(N*N);
+    this.cr=new Float64Array(N); this.ci=new Float64Array(N);
+    this.dt=0.01; this.U0=4; this.a=0.5; this.trap='free'; this.trapS=4; this.absorb=true; this.stat=0;
+    this.build();
+  }
+  vext(x){
+    if(this.trap==='harmonic'){ const w=this.trapS/20; return 0.5*w*w*x*x; }
+    if(this.trap==='barrier'){ return Math.abs(x)<0.4?this.trapS:0; }
+    return 0;
+  }
+  build(){
+    const N=this.N, dt=this.dt, xc=this.L/2-5, w=5;
+    const W=new Float64Array(N), Ve=new Float64Array(N);
+    for(let i=0;i<N;i++){ const a=Math.abs(this.x[i]); W[i]=(this.absorb&&a>xc)?2.5*((a-xc)/w)**2:0; Ve[i]=this.vext(this.x[i]); }
+    this.Ve=Ve;
+    this.evr=new Float64Array(N*N); this.evi=new Float64Array(N*N); this.ekr=new Float64Array(N*N); this.eki=new Float64Array(N*N);
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++){
+      const r=this.x[i]-this.x[j];
+      const V=Ve[i]+Ve[j]+this.U0*Math.exp(-r*r/(2*this.a*this.a));
+      const d=Math.exp(-(W[i]+W[j])*dt/2), q=i*N+j;
+      this.evr[q]=d*Math.cos(V*dt/2); this.evi[q]=-d*Math.sin(V*dt/2);
+      const e=(this.k[i]**2+this.k[j]**2)/2*dt; this.ekr[q]=Math.cos(e); this.eki[q]=-Math.sin(e);
+    }
+  }
+  setState(xa,ka,xb,kb,sig,stat){
+    this.stat=stat; const N=this.N;
+    const ar=new Float64Array(N), ai=new Float64Array(N), br=new Float64Array(N), bi=new Float64Array(N);
+    for(let i=0;i<N;i++){ const x=this.x[i];
+      let g=Math.exp(-((x-xa)**2)/(4*sig*sig)); ar[i]=g*Math.cos(ka*x); ai[i]=g*Math.sin(ka*x);
+      g=Math.exp(-((x-xb)**2)/(4*sig*sig)); br[i]=g*Math.cos(kb*x); bi[i]=g*Math.sin(kb*x); }
+    let s=0;
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++){
+      let r=ar[i]*br[j]-ai[i]*bi[j], m=ar[i]*bi[j]+ai[i]*br[j];
+      if(stat!==0){ const r2=br[i]*ar[j]-bi[i]*ai[j], m2=br[i]*ai[j]+bi[i]*ar[j]; r+=stat*r2; m+=stat*m2; }
+      const q=i*N+j; this.re[q]=r; this.im[q]=m; s+=r*r+m*m;
+    }
+    const f=1/Math.sqrt(s*this.dx*this.dx); for(let q=0;q<N*N;q++){ this.re[q]*=f; this.im[q]*=f; }
+    this.t=0;
+  }
+  fft2(inv){
+    const N=this.N, re=this.re, im=this.im, cr=this.cr, ci=this.ci;
+    for(let r=0;r<N;r++) this.fft(re.subarray(r*N,r*N+N), im.subarray(r*N,r*N+N), inv);
+    for(let c=0;c<N;c++){ for(let r=0;r<N;r++){ cr[r]=re[r*N+c]; ci[r]=im[r*N+c]; } this.fft(cr,ci,inv); for(let r=0;r<N;r++){ re[r*N+c]=cr[r]; im[r*N+c]=ci[r]; } }
+  }
+  mul(ar,ai){ const re=this.re, im=this.im; for(let q=0;q<re.length;q++){ const a=re[q], b=im[q]; re[q]=a*ar[q]-b*ai[q]; im[q]=a*ai[q]+b*ar[q]; } }
+  step(n){ for(let s=0;s<n;s++){ this.mul(this.evr,this.evi); this.fft2(false); this.mul(this.ekr,this.eki); this.fft2(true); this.mul(this.evr,this.evi); this.t+=this.dt; } }
+  observe(withS2){
+    const N=this.N, dx=this.dx, re=this.re, im=this.im;
+    const n1=new Float64Array(N), n2=new Float64Array(N); let norm=0,X1=0,X2=0;
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const q=i*N+j, p=(re[q]*re[q]+im[q]*im[q])*dx; n1[i]+=p; n2[j]+=p; norm+=p*dx; X1+=p*dx*this.x[i]; X2+=p*dx*this.x[j]; }
+    let S2=null;
+    if(withS2){
+      let num=0, tr=0;
+      for(let a=0;a<N;a++){ const oa=a*N;
+        for(let b=a;b<N;b++){ const ob=b*N; let r=0,q=0;
+          for(let c=0;c<N;c++){ const xr=re[oa+c], xi=im[oa+c], yr=re[ob+c], yi=im[ob+c]; r+=xr*yr+xi*yi; q+=xi*yr-xr*yi; }
+          if(a===b){ tr+=r; num+=r*r; } else num+=2*(r*r+q*q);
+        } }
+      const pur=tr>0?num/(tr*tr):1; S2=-Math.log(Math.max(pur,1e-12));
+    }
+    return {n1,n2,norm,X1:norm>0?X1/norm:0,X2:norm>0?X2/norm:0,S2,t:this.t};
+  }
+}
+
+// ===== XXZ spin chain with dephasing and loss (Lindblad, via quantum trajectories) =====
+class Spin{
+  constructor(){ this.J=1; this.Delta=1; this.Wd=0; this.gPhi=0; this.gLoss=0; this.dt=0.05; this.Mreq=16; this.resize(10); }
+  resize(L){ this.L=L; this.dim=1<<L; this.newDisorder(); this.allocate(); }
+  get Meff(){ return Math.max(1,Math.min(this.Mreq,Math.floor(262144/this.dim))); }
+  allocate(){ const M=this.Meff; this.M=M; this.re=[]; this.im=[]; for(let m=0;m<M;m++){ this.re.push(new Float64Array(this.dim)); this.im.push(new Float64Array(this.dim)); } this.pop=new Uint8Array(this.dim); for(let i=0;i<this.dim;i++){ let c=0,v=i; while(v){ c+=v&1; v>>=1; } this.pop[i]=c; } this.nj=new Float64Array(this.L); }
+  newDisorder(){ this.u=new Float64Array(this.L); for(let j=0;j<this.L;j++) this.u[j]=2*Math.random()-1; this.buildDiag(); }
+  buildDiag(){ const dim=1<<this.L, tau=this.dt/2; this.dr=new Float64Array(dim); this.di=new Float64Array(dim);
+    for(let i=0;i<dim;i++){ let E=0; for(let j=0;j<this.L;j++) E+=this.Wd*this.u[j]*(((i>>j)&1)?0.5:-0.5); this.dr[i]=Math.cos(E*tau); this.di[i]=-Math.sin(E*tau); } }
+  setProduct(bits){ this.bits=bits.slice(); let idx=0; for(let j=0;j<this.L;j++) if(bits[j]) idx|=1<<j; const re=this.re[0], im=this.im[0]; re.fill(0); im.fill(0); re[idx]=1; this.mixed=false; this.t=0; }
+  sync(){ for(let m=1;m<this.M;m++){ this.re[m].set(this.re[0]); this.im[m].set(this.im[0]); } this.mixed=true; }
+  bond(re,im,start,tau){
+    const L=this.L, dim=this.dim, J=this.J, D=this.Delta;
+    const c=Math.cos(J*tau/2), s=Math.sin(J*tau/2);
+    const pe=-J*D*tau/4, er=Math.cos(pe), ei=Math.sin(pe), nr=er, ni=-ei;
+    for(let b=start;b+1<L;b+=2){
+      const mi=1<<b, mj=1<<(b+1), mm=mi|mj;
+      for(let idx=0;idx<dim;idx++){
+        if(idx&mm) continue;
+        let a=idx, r=re[a], m=im[a]; re[a]=r*er-m*ei; im[a]=r*ei+m*er;
+        a=idx|mm; r=re[a]; m=im[a]; re[a]=r*er-m*ei; im[a]=r*ei+m*er;
+        const p=idx|mi, q=idx|mj, pr=re[p], pi=im[p], qr=re[q], qi=im[q];
+        const xr=c*pr+s*qi, xi=c*pi-s*qr, yr=c*qr+s*pi, yi=c*qi-s*pr;
+        re[p]=xr*nr-xi*ni; im[p]=xr*ni+xi*nr; re[q]=yr*nr-yi*ni; im[q]=yr*ni+yi*nr;
+      }
+    }
+  }
+  diag(re,im){ if(this.Wd===0) return; const dr=this.dr, di=this.di; for(let i=0;i<this.dim;i++){ const a=re[i], b=im[i]; re[i]=a*dr[i]-b*di[i]; im[i]=a*di[i]+b*dr[i]; } }
+  normalize(re,im){ let s=0; for(let i=0;i<this.dim;i++) s+=re[i]*re[i]+im[i]*im[i]; const f=1/Math.sqrt(s); for(let i=0;i<this.dim;i++){ re[i]*=f; im[i]*=f; } }
+  step(n){
+    const dt=this.dt, L=this.L, dim=this.dim;
+    for(let s=0;s<n;s++){
+      const noisy=this.gPhi>0||this.gLoss>0;
+      if(noisy&&!this.mixed) this.sync();
+      const count=this.mixed?this.M:1;
+      for(let m=0;m<count;m++){
+        const re=this.re[m], im=this.im[m];
+        this.diag(re,im); this.bond(re,im,0,dt/2); this.bond(re,im,1,dt); this.bond(re,im,0,dt/2); this.diag(re,im);
+        if(this.gPhi>0){ // random sigma^z kicks: averages to gamma (sz rho sz - rho)
+          const a=Math.sqrt(this.gPhi*dt), ph=new Float64Array(L); for(let j=0;j<L;j++) ph[j]=a*gauss();
+          for(let i=0;i<dim;i++){ let f=0; for(let j=0;j<L;j++) f+=((i>>j)&1)?ph[j]:-ph[j]; const c=Math.cos(f), sn=-Math.sin(f), u=re[i], v=im[i]; re[i]=u*c-v*sn; im[i]=u*sn+v*c; }
+        }
+        if(this.gLoss>0){ // quantum jumps with sigma^-
+          const nj=this.nj; nj.fill(0);
+          for(let i=0;i<dim;i++){ const p=re[i]*re[i]+im[i]*im[i]; if(p===0) continue; for(let j=0;j<L;j++) if((i>>j)&1) nj[j]+=p; }
+          let P=0; for(let j=0;j<L;j++) P+=this.gLoss*dt*nj[j];
+          let r=Math.random();
+          if(r<P){ let j=0; for(;j<L-1;j++){ r-=this.gLoss*dt*nj[j]; if(r<0) break; } const mj=1<<j;
+            for(let i=0;i<dim;i++) if(!(i&mj)){ re[i]=re[i|mj]; im[i]=im[i|mj]; }
+            for(let i=0;i<dim;i++) if(i&mj){ re[i]=0; im[i]=0; }
+          } else { const g=this.gLoss*dt/2; for(let i=0;i<dim;i++){ const f=Math.exp(-g*this.pop[i]); re[i]*=f; im[i]*=f; } }
+          this.normalize(re,im);
+        }
+      }
+      this.t+=dt;
+    }
+  }
+  observe(withS2){
+    const L=this.L, dim=this.dim, count=this.mixed?this.M:1;
+    const sz=new Float64Array(L);
+    for(let m=0;m<count;m++){ const re=this.re[m], im=this.im[m];
+      for(let i=0;i<dim;i++){ const p=re[i]*re[i]+im[i]*im[i]; if(p<1e-14) continue; for(let j=0;j<L;j++) sz[j]+=((i>>j)&1)?p:-p; } }
+    for(let j=0;j<L;j++) sz[j]/=count;
+    let imb=0, mag=0; for(let j=0;j<L;j++){ imb+=(j%2?-1:1)*sz[j]; mag+=sz[j]; } imb/=L; mag/=L;
+    let purity=1;
+    if(count>1){ let num=0; for(let a=0;a<count;a++){ num+=1; for(let b=a+1;b<count;b++){ let r=0,q=0; const ar=this.re[a], ai=this.im[a], br=this.re[b], bi=this.im[b]; for(let i=0;i<dim;i++){ r+=ar[i]*br[i]+ai[i]*bi[i]; q+=ar[i]*bi[i]-ai[i]*br[i]; } num+=2*(r*r+q*q); } } purity=num/(count*count); }
+    let S2=null;
+    if(withS2){
+      const LA=L>>1, dA=1<<LA, dB=1<<(L-LA); const nT=Math.min(count,8); let acc=0;
+      for(let m=0;m<nT;m++){ const re=this.re[m], im=this.im[m]; let num=0;
+        for(let a=0;a<dA;a++) for(let a2=a;a2<dA;a2++){ let r=0,q=0; for(let b=0;b<dB;b++){ const i1=a+(b<<LA), i2=a2+(b<<LA); r+=re[i1]*re[i2]+im[i1]*im[i2]; q+=im[i1]*re[i2]-re[i1]*im[i2]; } num+=(a===a2?1:2)*(r*r+q*q); }
+        acc+=-Math.log(Math.max(num,1e-12)); }
+      S2=acc/nT;
+    }
+    return {sz,imb,mag,purity,S2,t:this.t};
+  }
+}
+
+
+
+
+</script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=(v,d=2)=>{ if(v==null||!isFinite(v)) return '–'; const s=Math.abs(v).toFixed(d); return (v<0&&+s!==0?'−':'')+s; };
+const fmtE=v=>{ if(!isFinite(v)) return '–'; if(v!==0&&Math.abs(v)<1e-3) return (v<0?'−':'')+Math.abs(v).toExponential(2).replace('-','−'); return fmt(v,3); };
+
+// ---------------- theme ----------------
+let C={}, LUT=[], LUTcss=[];
+function hexRGB(s){ s=s.trim(); if(s[0]==='#'){ const h=s.slice(1); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; } const m=s.match(/[\d.]+/g); return m?m.slice(0,3).map(Number):[128,128,128]; }
+function hsl2rgb(h,s,l){ const a=s*Math.min(l,1-l); const f=n=>{ const k=(n+h/30)%12; return l-a*Math.max(-1,Math.min(k-3,9-k,1)); }; return [f(0),f(8),f(4)]; }
+function readTheme(){
+  const cs=getComputedStyle(document.documentElement), g=n=>cs.getPropertyValue(n).trim();
+  for(const k of ['bg','stage','panel','ink','ink2','rule','accent','c2','pot','good']) C[k]=g('--'+k);
+  C.rgb={}; for(const k of ['bg','stage','panel','ink','ink2','rule','accent','c2','pot']) C.rgb[k]=hexRGB(C[k]);
+  C.dark=(C.rgb.panel[0]+C.rgb.panel[1]+C.rgb.panel[2])<300;
+  LUT=[]; LUTcss=[]; for(let i=0;i<256;i++){ const c=hsl2rgb(i/256*360,0.72,C.dark?0.6:0.5); LUT.push(c); LUTcss.push(`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`); }
+}
+readTheme();
+const phIdx=(r,i)=>{ let a=Math.atan2(i,r)/(2*Math.PI); if(a<0) a+=1; return Math.min(255,(a*256)|0); };
+
+// ---------------- 2D plots ----------------
+function fitCanvas(c){ const dpr=Math.min(2,window.devicePixelRatio||1), w=c.clientWidth, h=c.clientHeight; const W=Math.max(1,Math.round(w*dpr)), H=Math.max(1,Math.round(h*dpr)); if(c.width!==W||c.height!==H){ c.width=W; c.height=H; } const ctx=c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,w,h}; }
+const plotState=[{hover:null,ymax:0,ymin:0},{hover:null,ymax:0,ymin:0},{hover:null,ymax:0,ymin:0}];
+function resetPlotScales(){ plotState.forEach(s=>{ s.ymax=0; s.ymin=0; }); }
+['p0','p1','p2'].forEach((id,k)=>{ const c=$(id); c.addEventListener('pointermove',e=>{ const r=c.getBoundingClientRect(); plotState[k].hover=(e.clientX-r.left)/r.width; }); c.addEventListener('pointerleave',()=>{ plotState[k].hover=null; }); });
+function niceTicks(a,b,n){ const span=b-a; if(!(span>0)) return [a]; const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p, st=(f<1.5?1:f<3.5?2:f<7.5?5:10)*p; const out=[]; for(let v=Math.ceil(a/st)*st; v<=b+1e-9; v+=st) out.push(+v.toFixed(10)); return out; }
+function tickFmt(v,span){ const d=span>=20?0:span>=2?1:span>=0.2?2:3; return fmt(v,d); }
+function drawPlot(slot,cfg){
+  const cv=$('p'+slot), st=plotState[slot]; const {ctx,w,h}=fitCanvas(cv); ctx.clearRect(0,0,w,h);
+  const pl=44, pr=10, pt=36, pb=26, W=w-pl-pr, H=h-pt-pb; if(W<20||H<20) return;
+  ctx.font='600 12.5px Figtree, sans-serif'; ctx.fillStyle=C.ink; ctx.fillText(cfg.title,10,16);
+  // legend
+  ctx.font='11.5px Figtree, sans-serif'; let lx=10, ly=30;
+  const leg=(cfg.series||[]).filter(s=>s.label).concat((cfg.hlines||[]).filter(s=>s.legend));
+  leg.forEach(s=>{ const tw=ctx.measureText(s.label).width; if(lx+22+tw>w-6&&lx>10){ lx=10; ly+=14; } ctx.strokeStyle=s.color; ctx.lineWidth=2; ctx.setLineDash(s.dash||[]); ctx.beginPath(); ctx.moveTo(lx,ly-4); ctx.lineTo(lx+14,ly-4); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle=C.ink2; ctx.fillText(s.label,lx+18,ly); lx+=26+tw; });
+  const pt2=Math.max(pt,ly+8), H2=h-pt2-pb; if(cfg.image){ drawImagePlot(ctx,cfg,pl,pt2,W,H2,w,h); return; }
+  return drawAxes(ctx,cfg,st,pl,pt2,W,H2,w,h);
+}
+function drawAxes(ctx,cfg,st,pl,pt,W,H,w,h){
+  const [xa,xb]=cfg.xr;
+  // y range
+  let lo=Infinity, hi=-Infinity;
+  (cfg.series||[]).forEach(s=>{ const y=s.y; for(let i=0;i<y.length;i++){ const v=y[i]; if(isFinite(v)){ if(v<lo) lo=v; if(v>hi) hi=v; } } });
+  (cfg.hlines||[]).forEach(l=>{ if(l.fit!==false){ lo=Math.min(lo,l.y); hi=Math.max(hi,l.y); } });
+  if(cfg.yr){ lo=cfg.yr[0]; hi=cfg.yr[1]; }
+  else { if(!isFinite(lo)){ lo=0; hi=1; } if(cfg.zeroBase) lo=Math.min(0,lo);
+    if(cfg.sym){ const m=Math.max(Math.abs(lo),Math.abs(hi)); lo=-m; hi=m; }
+    st.ymax=Math.max(hi,st.ymax*0.995); st.ymin=Math.min(lo,st.ymin*0.995); hi=st.ymax; lo=st.ymin;
+    if(cfg.minHi!=null) hi=Math.max(hi,cfg.minHi); const pad=(hi-lo)*0.08||0.1; hi+=pad; if(lo<0||!cfg.zeroBase) lo-=(cfg.zeroBase?0:pad); }
+  const X=x=>pl+(x-xa)/(xb-xa)*W, Y=y=>pt+H-(y-lo)/(hi-lo)*H;
+  ctx.strokeStyle=C.rule; ctx.lineWidth=1; ctx.fillStyle=C.ink2; ctx.font='10.5px Figtree, sans-serif';
+  niceTicks(xa,xb,6).forEach(v=>{ const x=X(v); ctx.beginPath(); ctx.moveTo(x+.5,pt); ctx.lineTo(x+.5,pt+H); ctx.stroke(); const s=tickFmt(v,xb-xa); ctx.fillText(s,x-ctx.measureText(s).width/2,pt+H+13); });
+  niceTicks(lo,hi,4).forEach(v=>{ const y=Y(v); ctx.beginPath(); ctx.moveTo(pl,y+.5); ctx.lineTo(pl+W,y+.5); ctx.stroke(); const s=tickFmt(v,hi-lo); ctx.fillText(s,pl-6-ctx.measureText(s).width,y+3.5); });
+  ctx.fillText(cfg.xlabel||'x',pl+W-ctx.measureText(cfg.xlabel||'x').width,pt+H+24);
+  ctx.save(); ctx.translate(11,pt+H/2); ctx.rotate(-Math.PI/2); const yl=cfg.ylabel||''; ctx.fillText(yl,-ctx.measureText(yl).width/2,0); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(pl,pt,W,H); ctx.clip();
+  (cfg.vlines||[]).forEach(l=>{ ctx.strokeStyle=l.color; ctx.setLineDash(l.dash||[]); ctx.lineWidth=l.width||1; ctx.beginPath(); ctx.moveTo(X(l.x),pt); ctx.lineTo(X(l.x),pt+H); ctx.stroke(); ctx.setLineDash([]); });
+  (cfg.series||[]).forEach(s=>{
+    const x=s.x||cfg.x, y=s.y, n=y.length; if(n<1) return;
+    ctx.beginPath(); let started=false;
+    if(s.bars){ for(let i=0;i<n;i++){ const x0=X(s.edges[i]), x1=X(s.edges[i+1]), yy=Y(y[i]); if(!started){ ctx.moveTo(x0,Y(0)); started=true; } ctx.lineTo(x0,yy); ctx.lineTo(x1,yy); } ctx.lineTo(X(s.edges[n]),Y(0)); }
+    else for(let i=0;i<n;i++){ if(!isFinite(y[i])) continue; const px=X(x[i]), py=Y(y[i]); if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py); }
+    if(s.fill){ const path=new Path2D(); ctx.save(); ctx.lineTo(X(x[n-1]),Y(Math.max(lo,0))); ctx.lineTo(X(x[0]),Y(Math.max(lo,0))); ctx.closePath(); ctx.globalAlpha=0.2; ctx.fillStyle=s.color; ctx.fill(); ctx.restore();
+      ctx.beginPath(); for(let i=0;i<n;i++){ const px=X(x[i]), py=Y(y[i]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); } }
+    if(s.barFill){ ctx.save(); ctx.globalAlpha=0.18; ctx.fillStyle=s.color; ctx.fill(); ctx.restore(); }
+    ctx.strokeStyle=s.color; ctx.lineWidth=s.width||1.6; ctx.setLineDash(s.dash||[]); ctx.stroke(); ctx.setLineDash([]);
+  });
+  (cfg.hlines||[]).forEach(l=>{ const y=Y(l.y); ctx.strokeStyle=l.color; ctx.lineWidth=l.width||1.2; ctx.setLineDash(l.dash||[]); ctx.beginPath(); ctx.moveTo(pl,y); ctx.lineTo(pl+W,y); ctx.stroke(); ctx.setLineDash([]); if(l.tag){ ctx.fillStyle=l.color; ctx.font='10.5px Figtree, sans-serif'; ctx.fillText(l.tag,l.left?pl+4:pl+W-ctx.measureText(l.tag).width-3,y-3); } });
+  ctx.restore();
+  // hover readout
+  if(st.hover!=null){ const px=st.hover*w; if(px>=pl&&px<=pl+W){ const xv=xa+(px-pl)/W*(xb-xa);
+      ctx.strokeStyle=C.ink2; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(px,pt); ctx.lineTo(px,pt+H); ctx.stroke(); ctx.setLineDash([]);
+      const lines=[(cfg.xlabel||'x').split(' ')[0]+' = '+fmt(xv,2)];
+      (cfg.series||[]).forEach(s=>{ if(!s.label) return; const x=s.x||cfg.x; let v;
+        if(s.bars){ let k=0; while(k<s.y.length-1&&s.edges[k+1]<xv) k++; v=s.y[k]; }
+        else { let best=0,bd=Infinity; for(let i=0;i<x.length;i++){ const d=Math.abs(x[i]-xv); if(d<bd){ bd=d; best=i; } } v=s.y[best]; }
+        lines.push(s.label+' = '+fmtE(v)); });
+      ctx.font='11px Figtree, sans-serif'; const tw=Math.max(...lines.map(l=>ctx.measureText(l).width))+12, th=lines.length*14+8;
+      let bx=px+8; if(bx+tw>w-4) bx=px-8-tw; const by=pt+4;
+      ctx.fillStyle=C.panel; ctx.globalAlpha=.94; ctx.fillRect(bx,by,tw,th); ctx.globalAlpha=1; ctx.strokeStyle=C.rule; ctx.strokeRect(bx+.5,by+.5,tw,th);
+      ctx.fillStyle=C.ink; lines.forEach((l,i)=>ctx.fillText(l,bx+6,by+15+i*14)); } }
+}
+function drawImagePlot(ctx,cfg,pl,pt,W,H,w,h){
+  const s=Math.min(W,H), x0=pl+(W-s)/2;
+  ctx.imageSmoothingEnabled=true; ctx.drawImage(cfg.image,x0,pt,s,s); ctx.strokeStyle=C.rule; ctx.strokeRect(x0+.5,pt+.5,s,s);
+  ctx.fillStyle=C.ink2; ctx.font='10.5px Figtree, sans-serif';
+  const [a,b]=cfg.xr; ctx.fillText(fmt(a,0),x0,pt+s+13); const bs=fmt(b,0); ctx.fillText(bs,x0+s-ctx.measureText(bs).width,pt+s+13);
+  ctx.fillText(cfg.xlabel,x0+s/2-ctx.measureText(cfg.xlabel).width/2,pt+s+13);
+  ctx.save(); ctx.translate(x0-6,pt+s/2); ctx.rotate(-Math.PI/2); ctx.fillText(cfg.ylabel,-ctx.measureText(cfg.ylabel).width/2,0); ctx.restore();
+}
+
+// ---------------- 3D scene ----------------
+const DZ=3.2, XH=10;
+class Scene3D{
+  constructor(canvas){
+    this.ok=!!window.THREE; if(!this.ok) return;
+    try{ this.r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); }catch(e){ this.ok=false; return; }
+    this.r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+    this.scene=new THREE.Scene(); this.cam=new THREE.PerspectiveCamera(38,1,0.1,500);
+    this.target=new THREE.Vector3(0,1.1,0); this.sph={r:27,az:-0.62,pol:1.12}; this.goal=null;
+    this.single=new THREE.Group(); this.two=new THREE.Group(); this.scene.add(this.single); this.scene.add(this.two);
+    this.mats=[]; this.n=0; this.histK=90;
+    this.buildStatic(); this.bindControls(canvas); this.preset('persp',true);
+  }
+  mat(kind,opts){ const m=kind==='line'?new THREE.LineBasicMaterial(opts):new THREE.MeshBasicMaterial(Object.assign({side:THREE.DoubleSide,transparent:true,depthWrite:false},opts)); this.mats.push([m,opts.colorKey]); return m; }
+  col(k){ return new THREE.Color(C[k]); }
+  retheme(){ this.mats.forEach(([m,k])=>{ if(k) m.color=this.col(k); }); }
+  buildStatic(){
+    const G=this.single;
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(2*XH+1,2*DZ),this.mat('mesh',{color:this.col('rule'),colorKey:'rule',opacity:0.35}));
+    floor.rotation.x=-Math.PI/2; G.add(floor); this.floor=floor;
+    this.axis=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-XH-0.5,0,0),new THREE.Vector3(XH+0.5,0,0)]),this.mat('line',{color:this.col('ink2'),colorKey:'ink2'})); G.add(this.axis);
+    this.ticks=new THREE.LineSegments(new THREE.BufferGeometry(),this.mat('line',{color:this.col('rule'),colorKey:'rule',transparent:true,opacity:0.9})); G.add(this.ticks);
+    const wallG=new THREE.PlaneGeometry(2*DZ,4.2); this.walls=[];
+    for(const s of [-1,1]){ const wl=new THREE.Mesh(wallG,this.mat('mesh',{color:this.col('ink2'),colorKey:'ink2',opacity:0.07})); wl.rotation.y=Math.PI/2; wl.position.set(s*(XH+0.02),2.1,0); G.add(wl); this.walls.push(wl); }
+    // two-particle static
+    const f2=new THREE.Mesh(new THREE.PlaneGeometry(2*XH,2*XH),this.mat('mesh',{color:this.col('ink2'),colorKey:'ink2',opacity:0.12})); f2.rotation.x=-Math.PI/2; this.two.add(f2);
+    const dg=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-XH,0.02,XH),new THREE.Vector3(XH,0.02,-XH)]),new THREE.LineDashedMaterial({color:this.col('ink2'),dashSize:0.4,gapSize:0.3})); dg.computeLineDistances(); this.two.add(dg); this.mats.push([dg.material,'ink2']);
+    const ax=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-XH,0,XH),new THREE.Vector3(XH,0,XH),new THREE.Vector3(-XH,0,XH),new THREE.Vector3(-XH,0,-XH)]),this.mat('line',{color:this.col('ink2'),colorKey:'ink2'})); this.two.add(ax);
+  }
+  disposeDyn(){ ['ribbon','rline','helix','pot','potLine','hist','marker','bars','shadow','surf'].forEach(k=>{ if(this[k]){ this[k].parent.remove(this[k]); this[k].geometry.dispose(); this[k]=null; } }); }
+  setupSingle(grid,xr){
+    this.disposeDyn(); this.single.visible=true; this.two.visible=false;
+    const n=grid.n; this.n=n; this.xr=xr; const sx=2*XH/(xr[1]-xr[0]); this.sx=sx; this.X=new Float32Array(n); for(let i=0;i<n;i++) this.X[i]=(grid.x[i]-(xr[0]+xr[1])/2)*sx;
+    // ticks on floor
+    const tp=[]; niceTicks(xr[0],xr[1],8).forEach(v=>{ const x=(v-(xr[0]+xr[1])/2)*sx; tp.push(x,0.001,-DZ, x,0.001,DZ); });
+    this.ticks.geometry.dispose(); this.ticks.geometry=new THREE.BufferGeometry(); this.ticks.geometry.setAttribute('position',new THREE.Float32BufferAttribute(tp,3));
+    // ribbon
+    const rb=new THREE.BufferGeometry(); rb.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*2*3),3)); rb.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*2*3),3));
+    const idx=[]; for(let i=0;i<n-1;i++){ const a=2*i,b=2*i+1,c=2*i+2,d=2*i+3; idx.push(a,b,c,b,d,c); } rb.setIndex(idx);
+    this.ribbon=new THREE.Mesh(rb,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:0.78,depthWrite:false})); this.single.add(this.ribbon);
+    const mk=()=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3)); return g; };
+    this.rline=new THREE.Line(mk(),this.mat('line',{color:this.col('ink'),colorKey:'ink',transparent:true,opacity:0.55})); this.single.add(this.rline);
+    this.helix=new THREE.Line(mk(),this.mat('line',{color:this.col('ink'),colorKey:'ink'})); this.single.add(this.helix);
+    this.shadow=new THREE.Line(mk(),this.mat('line',{color:this.col('ink2'),colorKey:'ink2',transparent:true,opacity:0.35})); this.single.add(this.shadow);
+    // potential slab: top strip + front + back curtains
+    const pg=new THREE.BufferGeometry(); pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*6*3),3));
+    const pi=[]; for(let s=0;s<3;s++){ const o=s*2*n; for(let i=0;i<n-1;i++){ const a=o+2*i,b=a+1,c=a+2,d=a+3; pi.push(a,b,c,b,d,c); } } pg.setIndex(pi);
+    this.pot=new THREE.Mesh(pg,this.mat('mesh',{color:this.col('pot'),colorKey:'pot',opacity:0.2})); this.single.add(this.pot);
+    this.potLine=new THREE.Line(mk(),this.mat('line',{color:this.col('pot'),colorKey:'pot'})); this.single.add(this.potLine);
+    // history
+    this.hc=Math.min(n,220); const K=this.histK, hc=this.hc;
+    const hg=new THREE.BufferGeometry(); hg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(K*hc*3),3)); hg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(K*hc*3),3));
+    const hi=[]; for(let k=0;k<K-1;k++) for(let j=0;j<hc-1;j++){ const a=k*hc+j,b=a+1,c=a+hc,d=c+1; hi.push(a,c,b,b,c,d); } hg.setIndex(hi);
+    this.hist=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:0.6,depthWrite:false})); this.single.add(this.hist);
+    this.histRows=[]; this.hist.visible=false;
+    this.marker=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,4,0)]),this.mat('line',{color:this.col('c2'),colorKey:'c2'})); this.marker.visible=false; this.single.add(this.marker);
+    this.bars=new THREE.Mesh(new THREE.BufferGeometry(),this.mat('mesh',{color:this.col('c2'),colorKey:'c2',opacity:0.45})); this.bars.visible=false; this.single.add(this.bars);
+  }
+  setPotential(V,Vtop){
+    const n=this.n, p=this.pot.geometry.attributes.position.array, lp=this.potLine.geometry.attributes.position.array, H=3.4/Vtop;
+    for(let i=0;i<n;i++){ const x=this.X[i], h=Math.max(0,Math.min(V[i],Vtop*1.08))*H+0.001;
+      let o=(2*i)*3; p[o]=x;p[o+1]=h;p[o+2]=-DZ; p[o+3]=x;p[o+4]=h;p[o+5]=DZ;
+      o=(2*n+2*i)*3; p[o]=x;p[o+1]=0;p[o+2]=DZ; p[o+3]=x;p[o+4]=h;p[o+5]=DZ;
+      o=(4*n+2*i)*3; p[o]=x;p[o+1]=0;p[o+2]=-DZ; p[o+3]=x;p[o+4]=h;p[o+5]=-DZ;
+      lp[3*i]=x; lp[3*i+1]=h; lp[3*i+2]=DZ; }
+    this.pot.geometry.attributes.position.needsUpdate=true; this.potLine.geometry.attributes.position.needsUpdate=true;
+    this.pot.geometry.computeBoundingSphere(); this.potLine.geometry.computeBoundingSphere();
+    const idx=[]; for(let s=0;s<3;s++){ const o=s*2*n; for(let i=0;i<n-1;i++){ if(Math.max(Math.abs(V[i]),Math.abs(V[i+1]))<1e-9) continue; const a=o+2*i,b=a+1,c=a+2,d=a+3; idx.push(a,b,c,b,d,c); } }
+    this.pot.geometry.setIndex(idx); this.pot.visible=this.potLine.visible=idx.length>0;
+  }
+  updateSingle(d,mode,sc){
+    const n=this.n, X=this.X, rp=this.ribbon.geometry.attributes.position.array, rc=this.ribbon.geometry.attributes.color.array;
+    const hp=this.helix.geometry.attributes.position.array, lp=this.rline.geometry.attributes.position.array, sp=this.shadow.geometry.attributes.position.array;
+    const A=sc.A, D=sc.D, acc=C.rgb.accent.map(v=>v/255), c2=C.rgb.c2.map(v=>v/255), mixed=d.mixed;
+    this.helix.visible=(mode==='combined'||mode==='re'||mode==='im'); this.shadow.visible=(mode==='combined'); this.ribbon.visible=true; this.rline.visible=true;
+    for(let i=0;i<n;i++){ const re=d.re[i], im=d.im[i], x=X[i]; let top, col;
+      const dens=d.dens[i];
+      if(mode==='combined'){ top=dens*D; col=mixed?acc:LUT[phIdx(re,im)]; hp[3*i]=x; hp[3*i+1]=re*A; hp[3*i+2]=im*A; sp[3*i]=x; sp[3*i+1]=0.002; sp[3*i+2]=im*A; }
+      else if(mode==='dens'){ top=dens*D; col=acc; }
+      else if(mode==='phase'){ top=Math.sqrt(dens)*A*1.3; col=mixed?acc:LUT[phIdx(re,im)]; }
+      else if(mode==='re'){ top=re*A*1.3; col=acc; hp[3*i]=x; hp[3*i+1]=re*A*1.3; hp[3*i+2]=0; }
+      else { top=im*A*1.3; col=c2; hp[3*i]=x; hp[3*i+1]=im*A*1.3; hp[3*i+2]=0; }
+      const o=6*i; rp[o]=x; rp[o+1]=0; rp[o+2]=0; rp[o+3]=x; rp[o+4]=top; rp[o+5]=0;
+      rc[o]=col[0]; rc[o+1]=col[1]; rc[o+2]=col[2]; rc[o+3]=col[0]; rc[o+4]=col[1]; rc[o+5]=col[2];
+      lp[3*i]=x; lp[3*i+1]=top; lp[3*i+2]=0; }
+    if(mode==='combined') this.ribbon.material.opacity=0.62; else this.ribbon.material.opacity=0.8;
+    if(mode==='re'||mode==='im') this.ribbon.material.opacity=0.35;
+    for(const o of [this.ribbon,this.helix,this.rline,this.shadow]){ for(const k in o.geometry.attributes) o.geometry.attributes[k].needsUpdate=true; o.geometry.computeBoundingSphere(); }
+  }
+  pushHistory(dens,D,show){
+    this.hist.visible=show; if(!show){ this.histRows=[]; return; }
+    const n=this.n, hc=this.hc, row=new Float32Array(hc); for(let j=0;j<hc;j++){ const i=Math.round(j*(n-1)/(hc-1)); row[j]=dens[i]; }
+    this.histRows.unshift(row); if(this.histRows.length>this.histK) this.histRows.pop();
+    this.renderHistory(D);
+  }
+  renderHistory(D){
+    const K=this.histK, hc=this.hc, p=this.hist.geometry.attributes.position.array, c=this.hist.geometry.attributes.color.array, rows=this.histRows;
+    const ink=C.rgb.ink2.map(v=>v/255), bg=C.rgb.stage.map(v=>v/255), step=(2*DZ+3)/K;
+    for(let k=0;k<K;k++){ const row=rows[Math.min(k,rows.length-1)]||null, z=-k*step-0.02, fade=1-k/K;
+      for(let j=0;j<hc;j++){ const q=(k*hc+j)*3, x=this.X[Math.round(j*(this.n-1)/(hc-1))]; const v=row&&k<rows.length?row[j]*D:0;
+        p[q]=x; p[q+1]=v; p[q+2]=z; const a=Math.min(1,Math.sqrt(Math.max(0,v)/2.2))*(0.3+0.7*fade); c[q]=bg[0]+(ink[0]-bg[0])*a; c[q+1]=bg[1]+(ink[1]-bg[1])*a; c[q+2]=bg[2]+(ink[2]-bg[2])*a; } }
+    this.hist.geometry.attributes.position.needsUpdate=true; this.hist.geometry.attributes.color.needsUpdate=true; this.hist.geometry.computeBoundingSphere();
+  }
+  setMarker(x){ if(x==null){ this.marker.visible=false; return; } const X=(x-(this.xr[0]+this.xr[1])/2)*this.sx; this.marker.position.set(X,0,0); this.marker.visible=true; }
+  setBars(edges,vals,D){
+    if(!edges){ this.bars.visible=false; return; }
+    const pos=[], idx=[]; const z=DZ*0.55;
+    for(let b=0;b<vals.length;b++){ if(vals[b]<=0) continue; const x0=(edges[b]-(this.xr[0]+this.xr[1])/2)*this.sx, x1=(edges[b+1]-(this.xr[0]+this.xr[1])/2)*this.sx, h=vals[b]*D; const o=pos.length/3; pos.push(x0,0,z, x1,0,z, x0,h,z, x1,h,z); idx.push(o,o+1,o+2,o+1,o+3,o+2); }
+    this.bars.geometry.dispose(); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); this.bars.geometry=g; this.bars.visible=pos.length>0;
+  }
+  setupTwo(N){
+    this.disposeDyn(); this.single.visible=false; this.two.visible=true; this.N2=N;
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*N*3),3)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*N*3),3));
+    const idx=[]; for(let i=0;i<N-1;i++) for(let j=0;j<N-1;j++){ const a=i*N+j,b=a+1,c=a+N,d=c+1; idx.push(a,c,b,b,c,d); } g.setIndex(idx);
+    this.surf=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:0.88,depthWrite:false})); this.two.add(this.surf);
+  }
+  updateTwo(re,im,D,cm){
+    const N=this.N2, p=this.surf.geometry.attributes.position.array, c=this.surf.geometry.attributes.color.array, bg=C.rgb.stage.map(v=>v/255);
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const q=i*N+j, d=re[q]*re[q]+im[q]*im[q], h=d*D; const x=-XH+2*XH*i/(N-1), z=XH-2*XH*j/(N-1);
+      p[3*q]=x; p[3*q+1]=Math.min(h,6); p[3*q+2]=z; const v=Math.min(1,Math.sqrt(d/cm)); const L=LUT[phIdx(re[q],im[q])];
+      c[3*q]=bg[0]+(L[0]-bg[0])*v; c[3*q+1]=bg[1]+(L[1]-bg[1])*v; c[3*q+2]=bg[2]+(L[2]-bg[2])*v; }
+    this.surf.geometry.attributes.position.needsUpdate=true; this.surf.geometry.attributes.color.needsUpdate=true; this.surf.geometry.computeBoundingSphere();
+  }
+  preset(name,instant){
+    const P=Object.assign({},{persp:{az:-0.62,pol:1.12,r:27},front:{az:0,pol:Math.PI/2-0.001,r:26},top:{az:0,pol:0.001,r:28},end:{az:Math.PI/2,pol:Math.PI/2-0.001,r:16}}[name]); P.r*=this.dist||1; if(this.dist>1&&name==='persp') P.pol=0.95;
+    if(instant||reduceMotion){ Object.assign(this.sph,P); this.goal=null; } else this.goal=Object.assign({},P);
+  }
+  bindControls(cv){
+    let drag=null; const pts=new Map(); let pinch=0;
+    cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); drag=[e.clientX,e.clientY]; this.goal=null; if(pts.size===2){ const [a,b]=[...pts.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); } if(this.onUser) this.onUser(); });
+    cv.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,[e.clientX,e.clientY]);
+      if(pts.size===2){ const [a,b]=[...pts.values()]; const d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch) this.sph.r=Math.max(8,Math.min(70,this.sph.r*pinch/d)); pinch=d; return; }
+      const dx=e.clientX-drag[0], dy=e.clientY-drag[1]; drag=[e.clientX,e.clientY]; this.sph.az-=dx*0.006; this.sph.pol=Math.max(0.001,Math.min(Math.PI/2+0.35,this.sph.pol-dy*0.006)); });
+    const up=e=>{ pts.delete(e.pointerId); pinch=0; const v=[...pts.values()][0]; if(v) drag=v; };
+    cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+    cv.addEventListener('wheel',e=>{ e.preventDefault(); this.goal=null; this.sph.r=Math.max(8,Math.min(70,this.sph.r*Math.exp(e.deltaY*0.001))); },{passive:false});
+  }
+  render(w,h){
+    if(!this.ok) return;
+    if(this.goal){ const g=this.goal, s=this.sph, k=0.12; let daz=g.az-s.az; s.az+=daz*k; s.pol+=(g.pol-s.pol)*k; s.r+=(g.r-s.r)*k; if(Math.abs(daz)+Math.abs(g.pol-s.pol)+Math.abs(g.r-s.r)<0.002) this.goal=null; }
+    const s=this.sph, t=this.target; this.cam.position.set(t.x+s.r*Math.sin(s.pol)*Math.sin(s.az), t.y+s.r*Math.cos(s.pol), t.z+s.r*Math.sin(s.pol)*Math.cos(s.az)); this.cam.up.set(0,1,0); if(s.pol<0.01){ this.cam.up.set(-Math.sin(s.az),0,-Math.cos(s.az)); } this.cam.lookAt(t);
+    const pr=this.r.getPixelRatio(); if(this.r.domElement.width!==Math.round(w*pr)||this.r.domElement.height!==Math.round(h*pr)){ this.r.setSize(w,h,false); this.cam.aspect=w/h; this.cam.updateProjectionMatrix(); }
+    this.r.render(this.scene,this.cam);
+  }
+}
+// ================= Simulations =================
+const resDx=(p,b)=>b*(p.res==='coarse'?2:p.res==='fine'?0.5:1);
+const resDt=p=>p.res==='fine'?0.0025:0.005;
+class Single{
+  constructor(p,xr,dxBase,Vf){
+    this.m=p.m??1; this.xr=xr; this.grid=new Grid1D(xr[0],xr[1],resDx(p,dxBase)); const n=this.grid.n;
+    this.V=new Float64Array(n); for(let i=0;i<n;i++) this.V[i]=Vf?Vf(this.grid.x[i]):0;
+    this.dt=resDt(p); this.cn=new CN(this.grid,this.m,this.dt,this.V);
+    this.re=new Float64Array(n); this.im=new Float64Array(n); this.dens=new Float64Array(n); this.t=0;
+  }
+  step(k){ for(let s=0;s<k;s++){ this.cn.step(this.re,this.im); this.t+=this.dt; } }
+  display(){ for(let i=0;i<this.grid.n;i++) this.dens[i]=this.re[i]*this.re[i]+this.im[i]*this.im[i]; return {re:this.re,im:this.im,dens:this.dens,mixed:false}; }
+  obs(){ return observables(this.grid,this.m,this.V,this.re,this.im); }
+  init(){ this.E0=this.obs().E; }
+}
+function stdPlots(sim,extraA,cfgC){
+  const g=sim.grid, d=sim.display(); const mod=new Float64Array(g.n); for(let i=0;i<g.n;i++) mod[i]=Math.sqrt(d.dens[i]);
+  const A={title:'Probability density',x:g.x,xr:sim.xr,xlabel:'x (dimensionless length)',ylabel:'|ψ|²',zeroBase:true,series:[{y:d.dens,color:C.accent,fill:true,label:'|ψ|²'}].concat(extraA||[])};
+  const B={title:'Real and imaginary parts',x:g.x,xr:sim.xr,xlabel:'x (dimensionless length)',ylabel:'ψ',sym:true,series:[{y:d.re,color:C.accent,label:'Re ψ'},{y:d.im,color:C.c2,dash:[5,3],label:'Im ψ'},{y:mod,color:C.ink2,dash:[1.5,2.5],width:1.2,label:'|ψ|'}]};
+  const o=sim.lastObs||sim.obs();
+  const Cc=Object.assign({title:'Potential and energy',x:g.x,xr:sim.xr,xlabel:'x (dimensionless length)',ylabel:'energy',yr:[Math.min(0,...[0]),sim.Vtop],series:[{y:sim.V,color:C.pot,label:'V(x)'}],hlines:[{y:o.E,color:C.accent,label:'⟨E⟩',legend:true,tag:'⟨E⟩',left:true}]},cfgC||{});
+  return [A,B,Cc];
+}
+function vtopFor(sim,extra){ let vm=0; for(let i=0;i<sim.grid.n;i++) vm=Math.max(vm,sim.V[i]); const E=sim.E0; return Math.max(1.5*E+0.5, Math.min(vm*1.1, Math.max(3*E,extra||0)), extra||0, 1); }
+
+// ---- 1. Wavefunction ----
+function buildWave(p){ const L=p.half; const s=new Single(p,[-L,L],0.1); gaussPacket(s.grid,p.x0,p.sig,p.k0,s.re,s.im); normalize(s.grid,s.re,s.im); s.init(); s.Vtop=Math.max(1.4*s.E0,1); return s; }
+// ---- 2. Potential wells ----
+function buildWells(p){
+  let xr, Vf, dxb;
+  if(p.pot==='box'){ xr=[-p.L/2,p.L/2]; Vf=()=>0; dxb=p.L/200; }
+  else if(p.pot==='ho'){ const w=p.w, ext=Math.max(6,6/Math.sqrt(w*p.m)); xr=[-ext,ext]; Vf=x=>0.5*p.m*w*w*x*x; dxb=2*ext/300; }
+  else { const ext=p.Lf/2+6; xr=[-ext,ext]; Vf=x=>Math.abs(x)<p.Lf/2?0:p.V0; dxb=2*ext/400; }
+  const s=new Single(p,xr,dxb,Vf); const K=Math.max(p.n,p.n2)+4; const es=eigenstates(s.grid,s.m,s.V,Math.min(K,14));
+  if(p.pot==='fin'){ s.bound=es.vals.filter(v=>v<p.V0).length; }
+  s.levels=es.vals; s.vecs=es.vecs;
+  const add=(k,a)=>{ const v=es.vecs[k-1]; if(!v) return; for(let i=0;i<s.grid.n;i++) s.re[i]+=a*v[i]; };
+  if(p.sup){ add(p.n,Math.SQRT1_2); add(p.n2,Math.SQRT1_2); } else add(p.n,1);
+  normalize(s.grid,s.re,s.im); s.init();
+  const top=p.pot==='fin'?p.V0*1.15:Math.max(s.levels[Math.min(s.levels.length-1,Math.max(p.n,p.n2)+1)]||1,1.4*s.E0);
+  s.Vtop=top; return s;
+}
+// ---- 3. Tunneling ----
+function buildTunnel(p){ const s=new Single(p,[-48,48],0.1,x=>Math.abs(x)<p.w/2?p.V0:0); gaussPacket(s.grid,p.x0,p.sig,p.k0,s.re,s.im); normalize(s.grid,s.re,s.im); s.init(); s.Vtop=Math.max(p.V0*1.25,s.E0*1.6,1); return s; }
+function tunnelT(E,V0,w,m){ if(E<=0) return 0; if(Math.abs(E-V0)<1e-9) return 1/(1+m*V0*w*w/2); if(E<V0){ const k=Math.sqrt(2*m*(V0-E)); return 1/(1+V0*V0*Math.sinh(k*w)**2/(4*E*(V0-E))); } const k=Math.sqrt(2*m*(E-V0)); return 1/(1+V0*V0*Math.sin(k*w)**2/(4*E*(E-V0))); }
+// ---- 4. Interference ----
+class Interf extends Single{
+  constructor(p){ super(p,[-32,32],0.1); const n=this.grid.n; this.r1=new Float64Array(n); this.i1=new Float64Array(n); this.r2=new Float64Array(n); this.i2=new Float64Array(n);
+    gaussPacket(this.grid,-p.d/2,p.sig,p.k0,this.r1,this.i1); normalize(this.grid,this.r1,this.i1);
+    gaussPacket(this.grid,p.d/2,p.sig,-p.k0,this.r2,this.i2); normalize(this.grid,this.r2,this.i2);
+    this.ratio=p.ratio; this.phi=p.phi; this.mix(); this.init(); this.Vtop=Math.max(1.4*this.E0,1);
+    this.d1=new Float64Array(n); this.d2=new Float64Array(n); this.cross=new Float64Array(n); }
+  step(k){ for(let s=0;s<k;s++){ this.cn.step(this.r1,this.i1); this.cn.step(this.r2,this.i2); this.t+=this.dt; } this.mix(); }
+  mix(){ const n=this.grid.n, c=Math.cos(this.phi)*this.ratio, s=Math.sin(this.phi)*this.ratio; let nn=0;
+    for(let i=0;i<n;i++){ const r2=this.r2[i]*c-this.i2[i]*s, i2=this.r2[i]*s+this.i2[i]*c; this.re[i]=this.r1[i]+r2; this.im[i]=this.i1[i]+i2; nn+=this.re[i]**2+this.im[i]**2; }
+    nn=Math.sqrt(nn*this.grid.dx); this.Nc=nn; for(let i=0;i<n;i++){ this.re[i]/=nn; this.im[i]/=nn; } }
+  parts(){ const n=this.grid.n, N2=this.Nc*this.Nc, c=Math.cos(this.phi)*this.ratio, s=Math.sin(this.phi)*this.ratio;
+    for(let i=0;i<n;i++){ this.d1[i]=(this.r1[i]**2+this.i1[i]**2)/N2; this.d2[i]=this.ratio*this.ratio*(this.r2[i]**2+this.i2[i]**2)/N2;
+      const r2=this.r2[i]*c-this.i2[i]*s, i2=this.r2[i]*s+this.i2[i]*c; this.cross[i]=2*(this.r1[i]*r2+this.i1[i]*i2)/N2; } }
+}
+// ---- 5. Measurement ----
+const MSTATES={gauss:'Gaussian packet (σ = 1.5)',cat:'Two separated packets',ho1:'Oscillator, first excited state',ho3:'Oscillator, n = 3'};
+function buildMeasure(p){
+  const ho=p.state==='ho1'||p.state==='ho3'; const s=new Single(p,[-14,14],0.1,ho?(x=>0.5*x*x):null);
+  if(p.state==='gauss') gaussPacket(s.grid,0,1.5,1,s.re,s.im);
+  else if(p.state==='cat'){ gaussPacket(s.grid,-4,1,0,s.re,s.im); gaussPacket(s.grid,4,1,0,s.re,s.im); }
+  else { const es=eigenstates(s.grid,s.m,s.V,4); s.levels=es.vals; const v=es.vecs[p.state==='ho1'?1:3]; for(let i=0;i<s.grid.n;i++) s.re[i]=v[i]; }
+  normalize(s.grid,s.re,s.im); s.init(); s.Vtop=ho?Math.max(s.E0*2,4):Math.max(1.4*s.E0,1);
+  s.rng=mulberry32(p.seed); s.samples=[]; s.last=null; return s;
+}
+function sampleOnce(s){ const g=s.grid, n=g.n; let tot=0; for(let i=0;i<n;i++) tot+=s.re[i]**2+s.im[i]**2;
+  let r=s.rng()*tot, i=0; for(;i<n-1;i++){ r-=s.re[i]**2+s.im[i]**2; if(r<=0) break; } return g.x[i]+(s.rng()-0.5)*g.dx; }
+function histo(s,bins){ const [a,b]=s.xr, edges=new Float64Array(bins+1); for(let k=0;k<=bins;k++) edges[k]=a+(b-a)*k/bins;
+  const cnt=new Float64Array(bins), exp=new Float64Array(bins), N=s.samples.length, bw=(b-a)/bins;
+  s.samples.forEach(x=>{ const k=Math.min(bins-1,Math.max(0,Math.floor((x-a)/bw))); cnt[k]++; });
+  const g=s.grid; let tot=0; for(let i=0;i<g.n;i++) tot+=s.re[i]**2+s.im[i]**2;
+  for(let i=0;i<g.n;i++){ const k=Math.min(bins-1,Math.max(0,Math.floor((g.x[i]-a)/bw))); exp[k]+=(s.re[i]**2+s.im[i]**2)/tot; }
+  const dens=new Float64Array(bins), expD=new Float64Array(bins); for(let k=0;k<bins;k++){ dens[k]=N?cnt[k]/(N*bw):0; expD[k]=exp[k]/bw; }
+  let chi=0, used=0; if(N>0) for(let k=0;k<bins;k++){ const E=exp[k]*N; if(E>=5){ chi+=(cnt[k]-E)**2/E; used++; } }
+  return {edges,dens,expD,chi:used>1?chi/(used-1):null}; }
+// ---- 6. Decoherence (open system) ----
+class Decoh extends Single{
+  constructor(p){ super(p,[-24,24],0.1); const n=this.grid.n; this.M=p.M; this.gamma=p.gamma; this.tr=[];
+    gaussPacket(this.grid,-p.d/2,p.sig,p.k0,this.re,this.im); gaussPacket(this.grid,p.d/2,p.sig,-p.k0,this.re,this.im); normalize(this.grid,this.re,this.im);
+    for(let m=0;m<this.M;m++) this.tr.push([Float64Array.from(this.re),Float64Array.from(this.im)]);
+    this.pr=Float64Array.from(this.re); this.pi=Float64Array.from(this.im); this.pd=new Float64Array(n); this.td=new Float64Array(n);
+    this.init(); this.Vtop=Math.max(1.4*this.E0,1); this.series=[]; this.pur=1; this.record(); }
+  step(k){ const n=this.grid.n, x=this.grid.x;
+    for(let s=0;s<k;s++){ this.cn.step(this.pr,this.pi);
+      const a=Math.sqrt(this.gamma*this.dt);
+      for(const [re,im] of this.tr){ this.cn.step(re,im); if(this.gamma>0){ const q=a*gauss(); for(let i=0;i<n;i++){ const ph=-q*x[i], c=Math.cos(ph), sn=Math.sin(ph), u=re[i], v=im[i]; re[i]=u*c-v*sn; im[i]=u*sn+v*c; } } }
+      this.t+=this.dt; }
+    this.re=this.tr[0][0]; this.im=this.tr[0][1]; }
+  display(){ const n=this.grid.n; this.dens.fill(0); for(const [re,im] of this.tr) for(let i=0;i<n;i++) this.dens[i]+=(re[i]*re[i]+im[i]*im[i])/this.M;
+    for(let i=0;i<n;i++){ this.pd[i]=this.pr[i]**2+this.pi[i]**2; this.td[i]=this.re[i]**2+this.im[i]**2; }
+    return {re:this.re,im:this.im,dens:this.dens,mixed:this.gamma>0||this.t>0&&this.pur<0.999}; }
+  purity(){ const n=this.grid.n, M=this.M, dx=this.grid.dx; let num=0;
+    for(let a=0;a<M;a++){ num+=1; for(let b=a+1;b<M;b++){ const [ar,ai]=this.tr[a], [br,bi]=this.tr[b]; let r=0,q=0; for(let i=0;i<n;i++){ r+=ar[i]*br[i]+ai[i]*bi[i]; q+=ar[i]*bi[i]-ai[i]*br[i]; } r*=dx; q*=dx; num+=2*(r*r+q*q); } }
+    return num/(M*M); }
+  obs(){ const os=this.tr.map(([re,im])=>observables(this.grid,this.m,this.V,re,im)); const o={}; for(const k of ['norm','X','P','T','U','E']) o[k]=os.reduce((s,v)=>s+v[k],0)/os.length; o.sx=Math.sqrt(os.reduce((s,v)=>s+v.sx*v.sx+v.X*v.X,0)/os.length-o.X*o.X); return o; }
+  record(){ this.pur=this.purity(); this.series.push([this.t,this.pur,1-this.pur]); }
+  rho(nd,xa,xb){ const n=this.grid.n, g=this.grid, rr=new Float64Array(nd*nd), ri=new Float64Array(nd*nd), idx=[]; for(let a=0;a<nd;a++){ const x=xa+(xb-xa)*a/(nd-1); idx.push(Math.max(0,Math.min(n-1,Math.round((x-g.x[0])/g.dx)))); }
+    for(const [re,im] of this.tr) for(let a=0;a<nd;a++){ const ar=re[idx[a]], ai=im[idx[a]]; for(let b=0;b<nd;b++){ const br=re[idx[b]], bi=im[idx[b]]; rr[a*nd+b]+=ar*br+ai*bi; ri[a*nd+b]+=ai*br-ar*bi; } }
+    return {rr,ri}; }
+}
+// ================= Experiment definitions =================
+const RES={key:'res',label:'Numerical resolution',type:'select',options:[['auto','Automatic'],['coarse','Coarse (fast)'],['fine','Fine (Δx and Δt halved)']],def:'auto'};
+const MASS={key:'m',label:'Particle mass m',type:'range',min:0.25,max:4,step:0.05,def:1,d:2};
+const CN_EQ='\\left(1+\\tfrac{i\\Delta t}{2}H\\right)\\psi^{n+1}=\\left(1-\\tfrac{i\\Delta t}{2}H\\right)\\psi^{n}';
+const UNITS='Dimensionless units with ħ = 1. Lengths, times and energies share one arbitrary unit system (energy = ħ²/(m₀·length²)), and the mass slider gives m in those units. These are not SI values.';
+const EXPS=[
+{id:'wave',title:'Wavefunction',kind:'single',desc:'A free Gaussian packet. It drifts with velocity k₀/m, spreads, and its phase winds as it goes.',
+ params:[{key:'x0',label:'Initial position x₀',type:'range',min:-15,max:15,step:0.5,def:-8,d:1},{key:'sig',label:'Packet width σ',type:'range',min:0.3,max:4,step:0.05,def:1.2,d:2,help:'Standard deviation of |ψ|² at t = 0.'},{key:'k0',label:'Mean momentum k₀',type:'range',min:-6,max:6,step:0.1,def:3,d:1,help:'⟨p⟩ = ħk₀ with ħ = 1.'},MASS,{key:'half',label:'Domain half-width',type:'range',min:10,max:40,step:1,def:20,d:0,help:'The box is [−half, +half] with hard walls.'},RES],
+ build:buildWave,
+ eqs:['i\\,\\partial_t\\psi=-\\frac{1}{2m}\\,\\partial_x^2\\psi+V(x)\\,\\psi','\\psi(x,0)=(2\\pi\\sigma^2)^{-1/4}\\,e^{-(x-x_0)^2/4\\sigma^2}\\,e^{ik_0x}','\\sigma(t)=\\sigma\\sqrt{1+\\left(\\frac{t}{2m\\sigma^2}\\right)^2}',CN_EQ],
+ defs:[['x₀','starting centre of the packet'],['σ','initial width of |ψ|²'],['k₀','mean wavenumber, so ⟨p⟩ = k₀'],['m','particle mass'],['Δx, Δt','grid spacing and time step']],
+ learn:[['What am I seeing?','A free particle described by a Gaussian wave packet. In the 3D view, Re ψ and Im ψ sit on two perpendicular axes, so the wavefunction traces a spiral around the x axis. The ribbon underneath is |ψ|², coloured by the local phase.'],
+  ['Which equation governs it?','The time-dependent Schrödinger equation with V = 0 inside a box with hard walls. The solver uses the Crank–Nicolson scheme, which keeps the norm exactly at 1 and is second-order accurate in time.'],
+  ['What do the parameters do?','x₀ and σ set where the packet starts and how wide it is. k₀ sets its mean momentum: the phase winds k₀ times per unit length, so the spiral tightens as k₀ grows. A heavier particle moves and spreads more slowly.'],
+  ['What should I notice?','The colour cycles along x because the phase grows like k₀x. The packet widens as it travels, because each momentum component moves at its own speed. Narrow packets spread fastest, since a narrow position spread means a wide momentum spread. When it hits a wall it reflects and interferes with itself.'],
+  ['What does the model simplify?','One dimension, no spin, no environment, and a finite grid. Very large k₀ (above about π/Δx) cannot be represented on the grid.']],
+ adv:'With V = 0 each plane wave e^{ikx} evolves as e^{i(kx−k²t/2m)}. The Gaussian is a superposition of these with Gaussian weights centred on k₀, which gives group velocity k₀/m and the width σ(t) above. Inspector shows that formula next to the measured σₓ, so you can watch them agree until the packet reaches a wall.'
+},
+{id:'wells',title:'Potential wells',kind:'single',desc:'Energy eigenstates and superpositions in three confining potentials.',
+ params:[{key:'pot',label:'Potential',type:'select',options:[['box','Infinite square well'],['ho','Harmonic oscillator'],['fin','Finite square well']],def:'box'},
+  {key:'L',label:'Well width L',type:'range',min:2,max:12,step:0.1,def:6,d:1,show:p=>p.pot==='box'},
+  {key:'w',label:'Oscillator frequency ω',type:'range',min:0.2,max:3,step:0.05,def:1,d:2,show:p=>p.pot==='ho'},
+  {key:'Lf',label:'Well width L',type:'range',min:1,max:10,step:0.1,def:4,d:1,show:p=>p.pot==='fin'},
+  {key:'V0',label:'Well depth V₀',type:'range',min:1,max:20,step:0.5,def:6,d:1,show:p=>p.pot==='fin'},
+  MASS,{key:'n',label:'Energy level n (1 = ground state)',type:'range',min:1,max:8,step:1,def:1,d:0},
+  {key:'sup',label:'Superpose a second level',type:'check',def:false,help:'Makes a non-stationary state: |ψ|² oscillates at (E₂ − E₁)/ħ.'},
+  {key:'n2',label:'Second level',type:'range',min:1,max:8,step:1,def:2,d:0,show:p=>p.sup},RES],
+ build:buildWells,
+ eqs:['H\\,\\phi_n=E_n\\,\\phi_n','\\psi(x,t)=\\tfrac{1}{\\sqrt2}\\left(\\phi_n e^{-iE_nt}+\\phi_{n\'}e^{-iE_{n\'}t}\\right)','E_n^{\\text{box}}=\\frac{n^2\\pi^2}{2mL^2},\\qquad E_n^{\\text{osc}}=\\omega\\left(n-\\tfrac12\\right)'],
+ defs:[['φₙ','n-th eigenfunction of the discretized H'],['Eₙ','its energy'],['L','well width'],['ω','oscillator frequency'],['V₀','depth of the finite well']],
+ learn:[['What am I seeing?','A stationary state: an eigenfunction of the Hamiltonian. Its |ψ|² does not move, but in the 3D view the whole spiral rotates at a rate set by the energy. With a second level switched on, the two parts beat and |ψ|² sloshes back and forth.'],
+  ['Which equation governs it?','The time-independent Schrödinger equation Hφ = Eφ, solved numerically on the same grid the time stepper uses. The energies appear as dashed levels in the energy plot.'],
+  ['What do the parameters do?','The potential shape fixes the spacing of the levels: n² for the box, evenly spaced for the oscillator, and only a finite number of bound states for the finite well. n chooses which eigenstate you start in.'],
+  ['What should I notice?','The n-th state has n − 1 nodes. For a single level the phase turns uniformly, so the probability density never changes. For a superposition, watch the beat period in Inspector and compare it with 2π/(E₂ − E₁). In the finite well the wavefunction leaks into the walls, where a classical particle could never go.'],
+  ['What does the model simplify?','Eigenstates come from the discretized Hamiltonian, so they match the analytic ones closely but not exactly. The finite well sits inside a larger box, so states above V₀ are box states, not free ones.']],
+ adv:'Because each φₙ only picks up a phase e^{−iEₙt}, a superposition of two levels gives |ψ|² = ½(φₙ² + φₙ′²) + φₙφₙ′ cos((Eₙ′ − Eₙ)t). The cross term is the only thing that moves. Inspector lists the populations |⟨φₖ|ψ⟩|², which stay constant because H does not mix eigenstates.'
+},
+{id:'tunnel',title:'Tunneling',kind:'single',desc:'A wave packet meets a rectangular barrier and splits into a reflected and a transmitted part.',
+ params:[{key:'V0',label:'Barrier height V₀',type:'range',min:0,max:10,step:0.1,def:4,d:1},{key:'w',label:'Barrier width w',type:'range',min:0.2,max:4,step:0.05,def:1,d:2},{key:'k0',label:'Initial momentum k₀',type:'range',min:0.5,max:5,step:0.05,def:2.2,d:2},{key:'sig',label:'Packet width σ',type:'range',min:0.8,max:5,step:0.1,def:2,d:1,help:'A wider packet has a narrower spread of momenta.'},{key:'x0',label:'Starting position x₀',type:'range',min:-35,max:-8,step:0.5,def:-20,d:1},MASS,RES],
+ build:buildTunnel,
+ eqs:['V(x)=V_0\\ \\text{for}\\ |x|<w/2','T(E)=\\left[1+\\frac{V_0^2\\sinh^2(\\kappa w)}{4E(V_0-E)}\\right]^{-1}','\\kappa=\\sqrt{2m(V_0-E)}','T_{\\text{packet}}=\\int_{x>w/2}|\\psi|^2\\,dx'],
+ defs:[['V₀, w','barrier height and width'],['E','energy of a plane wave, k²/2m'],['κ','decay rate of ψ inside the barrier'],['T, R','transmitted and reflected probability']],
+ learn:[['What am I seeing?','A packet whose mean energy is (usually) below the barrier top. Part of it reflects and part leaks through. The density history surface shows the split clearly as two ridges going in opposite directions.'],
+  ['Which equation governs it?','The same Schrödinger equation with a rectangular barrier. Inside the barrier, components with E < V₀ decay exponentially instead of oscillating, with decay rate κ.'],
+  ['What do the parameters do?','Taller or wider barriers suppress transmission roughly as e^{−2κw}. Higher k₀ raises the energy and the transmission. Changing σ changes the spread of energies in the packet.'],
+  ['What should I notice?','Inspector compares the transmitted probability of the packet with the plane-wave formula at E = k₀²/2m. They differ because a packet contains many energies, and the high-energy ones tunnel much more easily. Set V₀ below E and you still see some reflection: a purely quantum effect. Look for fringes on the left where the incoming and reflected waves overlap.'],
+  ['What does the model simplify?','A perfectly sharp barrier and hard walls far away at ±48. Run long enough and the waves reflect off those walls and come back.']],
+ adv:'Matching ψ and ψ′ at both edges of the barrier gives the transmission T(E). For a packet the measured T is the average of T(E) over its energy distribution, which is skewed upward because T grows so fast with E.'
+},
+{id:'interf',title:'Interference',kind:'single',desc:'Two coherent packets head toward each other and overlap. The cross term decides the pattern.',
+ params:[{key:'d',label:'Initial separation d',type:'range',min:4,max:30,step:0.5,def:14,d:1},{key:'sig',label:'Packet width σ',type:'range',min:0.5,max:3,step:0.05,def:1.2,d:2},{key:'k0',label:'Approach momentum ±k₀',type:'range',min:0,max:5,step:0.1,def:2.5,d:1,help:'Packet 1 moves right, packet 2 moves left.'},MASS,
+  {key:'ratio',label:'Amplitude ratio |c₂|/|c₁|',type:'range',min:0,max:1,step:0.01,def:1,d:2,live:true,help:'Applied instantly: the equation is linear.'},
+  {key:'phi',label:'Relative phase φ',type:'range',min:0,max:6.2832,step:0.01,def:0,d:2,unit:' rad',live:true,help:'Applied instantly. φ = π shifts the fringes by half a period.'},RES],
+ build:p=>new Interf(p),
+ live:{ratio:(s,v)=>{ s.ratio=v; s.mix(); }, phi:(s,v)=>{ s.phi=v; s.mix(); }},
+ eqs:['\\psi=\\frac{\\psi_1+r\\,e^{i\\phi}\\psi_2}{\\mathcal N}','|\\psi|^2=\\frac{|\\psi_1|^2+r^2|\\psi_2|^2+2r\\,\\mathrm{Re}\\!\\left(e^{i\\phi}\\psi_1^*\\psi_2\\right)}{\\mathcal N^2}','\\text{fringe spacing}\\approx\\frac{\\pi}{k_0}'],
+ defs:[['ψ₁, ψ₂','the two packets, each evolved on its own'],['r','amplitude ratio |c₂|/|c₁|'],['φ','relative phase'],['𝒩','normalization of the sum']],
+ learn:[['What am I seeing?','Two packets moving toward each other. When they overlap, |ψ|² shows fringes that neither packet has on its own.'],
+  ['Which equation governs it?','Linearity of the Schrödinger equation. The lab evolves ψ₁ and ψ₂ separately and adds them, which is why the ratio and phase take effect instantly without restarting.'],
+  ['What do the parameters do?','k₀ sets the fringe spacing: counter-propagating waves e^{±ik₀x} beat with period π/k₀. The ratio sets fringe contrast. The phase slides the fringes sideways.'],
+  ['What should I notice?','The density plot shows the two separate densities and the cross term 2 Re(e^{iφ}ψ₁*ψ₂), which is the only part that can go negative. Turn the ratio down and the visibility of the fringes drops. Compare with experiment 6, where noise kills this cross term.'],
+  ['What does the model simplify?','Both packets have the same mass and width and move through free space between hard walls.']],
+ adv:'Fringe visibility is 2r/(1 + r²). With φ the maxima move by φ/(2k₀). After the packets pass through each other, the densities separate again and the fringes vanish, but the relative phase is still encoded in ψ.'
+},
+{id:'measure',title:'Measurement',kind:'single',startPaused:true,desc:'Position measurements sampled with the Born rule, and the statistics they build up.',
+ params:[{key:'state',label:'State to measure',type:'select',options:Object.entries(MSTATES),def:'gauss'},
+  {key:'batch',label:'Samples per batch',type:'select',options:[['10','10'],['100','100'],['1000','1000']],def:'100',nobuild:true},
+  {key:'bins',label:'Histogram bins',type:'range',min:10,max:80,step:1,def:40,d:0,live:true},
+  {key:'seed',label:'Random seed',type:'range',min:1,max:9999,step:1,def:2024,d:0,help:'Same seed, same sequence of outcomes.'},
+  {key:'a',label:'Interval start a',type:'range',min:-10,max:10,step:0.05,def:-1,d:2,live:true},
+  {key:'b',label:'Interval end b',type:'range',min:-10,max:10,step:0.05,def:1,d:2,live:true},
+  {key:'collapse',label:'Collapse after each single measurement',type:'check',def:false,nobuild:true,help:'Not in the basic model: after “Measure once” the state becomes a narrow packet at the outcome.'},
+  {type:'actions'},MASS,RES],
+ build:buildMeasure,
+ live:{bins:()=>{},a:()=>{},b:()=>{}},
+ eqs:['P(a\\le x\\le b)=\\int_a^b|\\psi(x)|^2\\,dx','p_i=\\frac{|\\psi_i|^2\\,\\Delta x}{\\sum_j|\\psi_j|^2\\,\\Delta x}','\\chi^2/\\text{dof}=\\frac{1}{K-1}\\sum_{k}\\frac{(O_k-E_k)^2}{E_k}'],
+ defs:[['pᵢ','Born probability of grid cell i'],['seed','starts the pseudo-random generator, for reproducibility'],['[a, b]','interval whose predicted and observed probabilities are compared'],['Oₖ, Eₖ','observed and expected counts in bin k (bins with Eₖ ≥ 5)']],
+ learn:[['What am I seeing?','Each press draws a position at random from |ψ|². One outcome tells you almost nothing. Many outcomes build a histogram that approaches the predicted curve.'],
+  ['Which equation governs it?','The Born rule. The probability of finding the particle in [a, b] is the integral of |ψ|² over that interval, applied here to the grid the solver uses.'],
+  ['What do the parameters do?','Batch size and bins control sampling and the histogram. The seed makes a run repeatable. The interval [a, b] picks a region to compare prediction and observation.'],
+  ['What should I notice?','Outcomes look random, but the histogram converges. The gap between observed and predicted fraction shrinks like 1/√N. χ² per degree of freedom should hover around 1 for a fair sampler. Try the two-packet state: you never find the particle in the gap, even though it “is” in both packets.'],
+  ['What does the model simplify?','By default measurement only samples from the current state and leaves it unchanged. That is a modelling choice. Switch on collapse to replace the state with a narrow packet at the outcome after each single measurement, then press Play to watch it spread again.']],
+ adv:'Sampling uses inverse transform sampling on the cumulative distribution of pᵢ, with a uniform jitter inside the cell. Counts in each bin follow a binomial distribution, so χ²/dof is close to 1 with fluctuations of order √(2/dof).'
+},
+{id:'decoh',title:'Decoherence',kind:'single',open:true,desc:'Two packets in a coherent superposition, coupled to an environment that keeps measuring position weakly. The interference fades.',
+ params:[{key:'gamma',label:'Decoherence rate γ',type:'range',min:0,max:0.2,step:0.002,def:0.02,d:3,live:true,help:'Applied instantly. Coherence between points a distance d apart decays at rate γd²/2.'},
+  {key:'d',label:'Initial separation d',type:'range',min:4,max:24,step:0.5,def:12,d:1},{key:'sig',label:'Packet width σ',type:'range',min:0.5,max:3,step:0.05,def:1.2,d:2},{key:'k0',label:'Approach momentum ±k₀',type:'range',min:0,max:4,step:0.1,def:2,d:1},
+  {key:'M',label:'Quantum trajectories M',type:'range',min:4,max:48,step:1,def:24,d:0,help:'More trajectories give a smoother ensemble but run slower.'},MASS,RES],
+ build:p=>new Decoh(p),
+ live:{gamma:(s,v)=>{ s.gamma=v; }},
+ eqs:['\\dot\\rho=-i[H,\\rho]-\\frac{\\gamma}{2}\\,[x,[x,\\rho]]','\\rho(x,x\',t)\\simeq\\rho(x,x\',0)\\,e^{-\\gamma (x-x\')^2t/2}','\\psi\\;\\to\\;e^{-i\\sqrt{\\gamma}\\,x\\,\\Delta W}\\,\\psi,\\quad \\Delta W\\sim\\mathcal N(0,\\Delta t)','\\rho\\approx\\frac1M\\sum_{k=1}^{M}|\\psi_k\\rangle\\langle\\psi_k|,\\qquad \\text{purity}=\\mathrm{Tr}\\,\\rho^2'],
+ defs:[['ρ','density matrix of the particle'],['γ','strength of position decoherence'],['ψₖ','one quantum trajectory'],['M','number of trajectories'],['Tr ρ²','purity: 1 for a pure state, smaller for a mixture']],
+ learn:[['What am I seeing?','The same two-packet collision as in Interference, but each run of the wavefunction gets random kicks from an environment. The ribbon now shows the average density over M trajectories, and the thin line in the density plot is one trajectory. The dashed curve is what you would see with no environment.'],
+  ['Which equation governs it?','A Lindblad master equation for ρ with the Hermitian jump operator √γ x. It is solved by averaging stochastic wavefunctions, each receiving a random momentum kick at every step.'],
+  ['What do the parameters do?','γ sets how quickly superpositions of distant positions lose their phase relation. The separation d matters as much: the rate goes like d², so large cats decohere fastest.'],
+  ['What should I notice?','With γ = 0 the fringes look exactly like experiment 4. With γ > 0 each trajectory still has fringes, but they are shifted randomly, so the average washes out. The ρ(x, x′) map shows this directly: the off-diagonal blocks that encode the superposition fade while the diagonal survives. Purity falls from 1.'],
+  ['What does the model simplify?','Pure dephasing in position with no dissipation, so the energy slowly rises (heating at rate γ/2m). With M trajectories the purity estimate cannot fall much below 1/M.']],
+ adv:'The random unitary e^{−i√γ x ΔW} averages to exactly the dissipator −(γ/2)[x,[x,ρ]] at order Δt. Because the kicks are random momenta, the ensemble also heats: d⟨p²⟩/dt = γ. This is the simplest model of collisional decoherence (Joos–Zeh, Caldeira–Leggett in the high-temperature limit without friction).'
+},
+{id:'two',title:'Two particles',kind:'two',open:true,desc:'Two particles on one line with a short-range interaction. Collisions create entanglement.',
+ params:[{key:'stat',label:'Particles',type:'select',options:[['0','Distinguishable'],['1','Bosons'],['-1','Fermions']],def:'0'},
+  {key:'U0',label:'Interaction U₀',type:'range',min:-6,max:12,step:0.1,def:4,d:1,help:'Positive repels, negative attracts.'},
+  {key:'sig',label:'Packet width σ',type:'range',min:0.5,max:3,step:0.1,def:1.2,d:1},
+  {key:'xa',label:'Particle A position',type:'range',min:-12,max:12,step:0.5,def:-8,d:1},{key:'ka',label:'Particle A momentum',type:'range',min:-5,max:5,step:0.1,def:2.5,d:1},
+  {key:'xb',label:'Particle B position',type:'range',min:-12,max:12,step:0.5,def:8,d:1},{key:'kb',label:'Particle B momentum',type:'range',min:-5,max:5,step:0.1,def:-2.5,d:1},
+  {key:'trap',label:'External potential',type:'select',options:[['free','None'],['harmonic','Harmonic trap'],['barrier','Central barrier']],def:'free'},
+  {key:'trapS',label:'Trap strength',type:'range',min:0,max:12,step:0.1,def:4,d:1,show:p=>p.trap!=='free'}],
+ build:p=>{ const t=new Two1D(); t.U0=p.U0; t.trap=p.trap; t.trapS=p.trapS; t.absorb=true; t.build(); t.setState(p.xa,p.ka,p.xb,p.kb,p.sig,+p.stat); t.series=[[0,t.observe(true).S2]]; t.lastS2=t.series[0][1]; return t; },
+ eqs:['H=\\sum_{j=1,2}\\left[\\frac{p_j^2}{2}+V(x_j)\\right]+U_0\\,e^{-(x_1-x_2)^2/2a^2}','\\rho_1(x,x\')=\\int\\psi(x,y)\\,\\psi^*(x\',y)\\,dy','S_2=-\\ln\\mathrm{Tr}\\,\\rho_1^2'],
+ defs:[['ψ(x₁, x₂)','two-particle wavefunction on a 128 × 128 grid'],['U₀, a','interaction strength and range (a = 0.5)'],['ρ₁','reduced state of one particle'],['S₂','Rényi-2 entanglement entropy']],
+ learn:[['What am I seeing?','The surface is |ψ(x₁, x₂)|² over the plane of both positions, coloured by phase. One point on the plane is one configuration of both particles. The dashed diagonal x₁ = x₂ is where they meet.'],
+  ['Which equation governs it?','The Schrödinger equation in two dimensions, solved with a split-operator FFT method and absorbing edges.'],
+  ['What do the parameters do?','U₀ sets how strongly the particles push or pull. Bosons and fermions start from symmetric or antisymmetric combinations of the two packets.'],
+  ['What should I notice?','Before the collision ψ is a product, so S₂ is 0 for distinguishable particles. When the blobs reach the diagonal, part reflects and part passes through, and the state can no longer be written as a product: S₂ rises. Fermions have a node along the whole diagonal, so they never sit at the same point.'],
+  ['What does the model simplify?','Two spinless particles in 1D, equal masses, a Gaussian interaction and no environment.']],
+ adv:'For identical particles symmetrization alone gives S₂ = ln 2 when the packets are far apart, even though nothing physical correlates them. That baseline is a known subtlety of entanglement for identical particles.'
+},
+{id:'spin',title:'Spin chain',kind:'spin',open:true,desc:'An XXZ spin chain with disorder, dephasing and spin loss, solved by quantum trajectories.',
+ params:[{key:'L',label:'Sites L',type:'range',min:6,max:14,step:1,def:10,d:0},
+  {key:'init',label:'Initial state',type:'select',options:[['neel','Néel ↑↓↑↓'],['wall','Domain wall'],['magnon','Single magnon'],['pair','Bound pair'],['custom','Click sites to set']],def:'neel'},
+  {key:'Delta',label:'Anisotropy Δ',type:'range',min:-2,max:4,step:0.05,def:1,d:2,live:true},
+  {key:'W',label:'Disorder strength W',type:'range',min:0,max:10,step:0.1,def:0,d:1,live:true},
+  {key:'gPhi',label:'Dephasing γ<sub>φ</sub>',type:'range',min:0,max:0.5,step:0.005,def:0,d:3,live:true},
+  {key:'gLoss',label:'Spin loss γ<sub>↓</sub>',type:'range',min:0,max:0.3,step:0.005,def:0,d:3,live:true},
+  {key:'M',label:'Quantum trajectories M',type:'range',min:1,max:32,step:1,def:16,d:0},{type:'spinActions'}],
+ build:p=>{ const s=new Spin(); s.Mreq=p.M; s.Delta=p.Delta; s.Wd=p.W; s.gPhi=p.gPhi; s.gLoss=p.gLoss; s.resize(p.L); s.allocate(); s.buildDiag(); s.setProduct(spinPattern(p.init,p.L,window.__spinBits)); const o=s.observe(true); s.series=[[0,o.S2,o.purity,o.imb,o.mag]]; s.sS2=[[0,o.S2]]; s.hist=[Float32Array.from(o.sz)]; s.stride=1; s.lastS2=o.S2; s.lastPur=o.purity; return s; },
+ live:{Delta:(s,v)=>{ s.Delta=v; }, W:(s,v)=>{ s.Wd=v; s.buildDiag(); }, gPhi:(s,v)=>{ s.gPhi=v; }, gLoss:(s,v)=>{ s.gLoss=v; }},
+ eqs:['H=J\\sum_i\\left(S^x_iS^x_{i+1}+S^y_iS^y_{i+1}+\\Delta\\,S^z_iS^z_{i+1}\\right)+W\\sum_i u_i S^z_i','\\dot\\rho=-i[H,\\rho]+\\gamma_\\varphi\\sum_i\\left(\\sigma^z_i\\rho\\,\\sigma^z_i-\\rho\\right)+\\gamma_\\downarrow\\sum_i\\mathcal D[\\sigma^-_i]\\rho','\\mathcal D[L]\\rho=L\\rho L^\\dagger-\\tfrac12\\{L^\\dagger L,\\rho\\}','S_2=-\\ln\\mathrm{Tr}\\,\\rho_A^2,\\qquad I=\\frac1L\\sum_i(-1)^i\\langle\\sigma^z_i\\rangle'],
+ defs:[['J','exchange coupling, set to 1'],['Δ','anisotropy: 0 is XX, 1 is Heisenberg'],['W, uᵢ','disorder strength and random fields in [−1, 1]'],['γ_φ, γ_↓','dephasing and loss rates'],['ρ_A','state of the left half of the chain'],['I','Néel imbalance']],
+ learn:[['What am I seeing?','Each column of the map is one site and time runs downward. Blue means spin up, orange spin down. The buttons above it show the current ⟨σᶻ⟩ on each site; click one to flip it in the starting state.'],
+  ['Which equation governs it?','The Lindblad master equation with dephasing σᶻ and loss σ⁻ on every site. It is unravelled into M stochastic trajectories: random σᶻ phase kicks for dephasing and quantum jumps for loss. Unitary steps use a second-order Trotter splitting of the bonds.'],
+  ['What do the parameters do?','Δ controls the Ising interaction. Large Δ binds neighbouring flipped spins into a pair that moves slowly. Disorder W can localize the chain. Dephasing destroys phase coherence; loss drains magnetization.'],
+  ['What should I notice?','From the Néel state with W = 0, the imbalance decays quickly and the half-chain entropy grows linearly, then saturates. With W ≈ 6 the imbalance stays high: many-body localization. Turn on a little dephasing and the localized memory decays anyway, because the noise breaks the coherence localization relies on.'],
+  ['What does the model simplify?','Open chain of at most 14 sites, so finite-size effects show up early. S₂ is averaged over trajectories, so with noise it measures entanglement along trajectories, not of the averaged state.']],
+ adv:'With pure dephasing the averaged dynamics conserve magnetization but heat the system to infinite temperature, so ⟨σᶻᵢ⟩ relaxes diffusively. A random-unitary unravelling e^{−i√γ ΔWσᶻ} reproduces the dephasing dissipator exactly on average, and quantum jumps reproduce 𝒟[σ⁻].'
+}];
+function spinPattern(kind,L,prev){ const b=new Array(L).fill(0), c=Math.floor(L/2);
+  if(kind==='neel') for(let j=0;j<L;j++) b[j]=j%2?0:1; else if(kind==='wall') for(let j=0;j<c;j++) b[j]=1;
+  else if(kind==='magnon') b[c]=1; else if(kind==='pair'){ b[c-1]=1; b[c]=1; } else if(prev) for(let j=0;j<L;j++) b[j]=prev[j]||0;
+  return b; }
+// ================= Controller =================
+const S={exp:null,p:{},sim:null,running:!reduceMotion,speed:1,view:'combined',hist:true,auto:false,frame:0,ampRef:1,densRef:1,sideTab:'params'};
+const store={};
+const scene=new Scene3D($('gl'));
+if(!scene.ok){ const d=document.createElement('div'); d.className='nogl'; d.textContent='The 3D view needs WebGL, which this browser has turned off. The plots, parameters and Inspector still work.'; $('stage').appendChild(d); }
+const defaults=e=>{ const p={}; e.params.forEach(q=>{ if(q.key) p[q.key]=q.def; }); return p; };
+const expById=id=>EXPS.find(e=>e.id===id);
+
+// --- nav ---
+(function(){ const nav=$('exps'); EXPS.forEach((e,i)=>{ if(i===5){ const s=document.createElement('span'); s.className='sep'; nav.appendChild(s); }
+  const b=document.createElement('button'); b.type='button'; b.dataset.id=e.id; b.innerHTML=`<i>${i+1}</i>${e.title}`; if(e.open){ b.classList.add('open'); b.title='Open-system and many-body extension'; } b.onclick=()=>selectExp(e.id); nav.appendChild(b); }); })();
+const VIEWS=[['combined','Combined'],['dens','|ψ|²'],['re','Re ψ'],['im','Im ψ'],['phase','Phase']];
+const CAMS=[['persp','Perspective'],['front','Front (x–Re)'],['top','Top (x–Im)'],['end','End (Re–Im)']];
+function segButtons(el,items,cur,on){ el.innerHTML=''; items.forEach(([v,l])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=l; b.dataset.v=v; b.setAttribute('aria-pressed',String(v===cur)); b.onclick=()=>{ el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); on(v); }; el.appendChild(b); }); }
+segButtons($('views'),VIEWS,S.view,v=>{ S.view=v; updateCaption(); });
+segButtons($('cams'),CAMS,'persp',v=>scene.ok&&scene.preset(v));
+$('bCam').onclick=()=>{ if(scene.ok) scene.preset('persp'); $('cams').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v==='persp'))); };
+if(scene.ok) scene.onUser=()=>$('cams').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+function updateCaption(){
+  const e=S.exp, c=$('viewCap'); if(!e) return;
+  if(e.kind==='two'){ c.innerHTML='<span class="wheel"></span>Height is |ψ(x₁, x₂)|², colour is phase. x₁ runs left to right, x₂ from front to back.'; return; }
+  if(e.kind==='spin'){ c.textContent=''; return; }
+  const mixed=e.id==='decoh';
+  const t={combined:mixed?'x is space, height is Re ψ and depth is Im ψ for one trajectory. The ribbon is the ensemble density |ψ|².':'x is space, height is Re ψ, depth is Im ψ. The ribbon is |ψ|², coloured by phase.',dens:'Height is the probability density |ψ|².',re:'Height is Re ψ.',im:'Height is Im ψ.',phase:'Height is |ψ|, colour is the phase arg ψ.'}[S.view];
+  const wheel=(!mixed&&(S.view==='combined'||S.view==='phase'))?'<br><span class="wheel"></span>arg ψ: 0, π/2, π, 3π/2 around the wheel':'';
+  c.innerHTML=t+wheel;
+}
+// --- transport ---
+function setPlay(){ $('bPlay').textContent=S.running?'Pause':'Play'; }
+$('bPlay').onclick=()=>{ S.running=!S.running; setPlay(); };
+$('bReset').onclick=()=>rebuild();
+$('speed').oninput=e=>{ S.speed=+e.target.value; $('speedO').textContent=S.speed+'×'; };
+$('hist').onchange=e=>{ S.hist=e.target.checked; if(scene.ok&&scene.hist&&!S.hist) scene.pushHistory(null,0,false); };
+$('auto').onchange=e=>{ S.auto=e.target.checked; };
+$('bGuide').onclick=()=>$('guide').showModal();
+$('bPanel').onclick=e=>{ const on=$('main').classList.toggle('noside'); e.currentTarget.setAttribute('aria-pressed',String(!on)); };
+$('bPlots').onclick=e=>{ const on=$('col').classList.toggle('noplots'); e.currentTarget.setAttribute('aria-pressed',String(!on)); };
+// side tabs
+const TABS=[['tParams','paneParams','params'],['tInsp','paneInsp','insp'],['tLearn','paneLearn','learn']];
+TABS.forEach(([t,p,k])=>{ $(t).onclick=()=>{ S.sideTab=k; TABS.forEach(([t2,p2])=>{ $(t2).setAttribute('aria-selected',String(t2===t)); $(p2).hidden=(t2!==t); }); if(k==='insp') typeset($('paneInsp')); }; });
+
+// --- MathJax ---
+function typeset(el){ if(window.MathJax&&MathJax.typesetPromise){ MathJax.typesetPromise([el]).catch(()=>{}); } }
+(function waitMJ(){ if(window.MathJax&&MathJax.startup&&MathJax.startup.promise){ MathJax.startup.promise.then(()=>typeset($('paneInsp'))); } else setTimeout(waitMJ,300); })();
+
+// --- params panel ---
+function renderParams(){
+  const e=S.exp, p=S.p, el=$('paneParams'); el.innerHTML='';
+  const d=document.createElement('p'); d.className='desc'; d.textContent=e.desc; el.appendChild(d);
+  e.params.forEach(q=>{
+    if(q.type==='actions'){ const box=document.createElement('div'); box.className='acts2'; box.innerHTML=`<button class="btn primary" id="mOnce">Measure once</button><button class="btn" id="mBatch">Measure ×${p.batch}</button><button class="btn" id="mClear">Clear samples</button>`; el.appendChild(box);
+      $('mOnce').onclick=()=>measure(1); $('mBatch').onclick=()=>measure(+S.p.batch); $('mClear').onclick=()=>{ S.sim.samples=[]; S.sim.last=null; }; return; }
+    if(q.type==='spinActions'){ const box=document.createElement('div'); box.className='acts2'; box.innerHTML='<button class="btn" id="spDis">New disorder</button>'; el.appendChild(box); $('spDis').onclick=()=>{ S.sim.newDisorder(); restartSpin(); }; return; }
+    if(q.show&&!q.show(p)) return;
+    const w=document.createElement('label'); w.className='ctl'+(q.type==='check'?' chk':'');
+    const live=q.live?'<span class="live">live</span>':'';
+    if(q.type==='range'){ w.innerHTML=`<span>${q.label}${live}</span><output></output><input type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${p[q.key]}">`; const inp=w.querySelector('input'), out=w.querySelector('output'); const upd=()=>{ out.textContent=fmt(+inp.value,q.d)+(q.unit||''); }; upd();
+      inp.addEventListener('input',()=>{ upd(); p[q.key]=+inp.value; if(q.live){ if(e.live&&e.live[q.key]) e.live[q.key](S.sim,+inp.value); } else scheduleRebuild(); }); }
+    else if(q.type==='select'){ w.innerHTML=`<span>${q.label}</span><select>${q.options.map(([v,l])=>`<option value="${v}"${v===String(p[q.key])?' selected':''}>${l}</option>`).join('')}</select>`; w.querySelector('select').onchange=ev=>{ p[q.key]=ev.target.value; if(q.nobuild){ renderParams(); return; } if(q.key==='res'||q.show||e.params.some(r=>r.show)) renderParams(); rebuild(); }; }
+    else if(q.type==='check'){ w.innerHTML=`<input type="checkbox"${p[q.key]?' checked':''}><span>${q.label}</span>`; w.querySelector('input').onchange=ev=>{ p[q.key]=ev.target.checked; if(q.nobuild) return; renderParams(); rebuild(); }; }
+    el.appendChild(w);
+    if(q.help){ const h=document.createElement('div'); h.className='help'; h.textContent=q.help; el.appendChild(h); }
+  });
+  const n=document.createElement('p'); n.className='note'; n.textContent='Changing a physical parameter rebuilds the state and restarts the run, since different parameters describe a different physical system. Parameters marked live apply instantly.'; el.appendChild(n);
+  const gi=document.createElement('p'); gi.className='gridinfo'; gi.id='gridInfo'; el.appendChild(gi);
+  const r=document.createElement('button'); r.className='btn restore'; r.textContent='Restore default parameters'; r.onclick=()=>{ store[e.id]=defaults(e); S.p=store[e.id]; window.__spinBits=null; renderParams(); rebuild(); }; el.appendChild(r);
+}
+let rbTimer=null; function scheduleRebuild(){ clearTimeout(rbTimer); rbTimer=setTimeout(rebuild,60); }
+function gridInfo(){ const s=S.sim, e=S.exp, el=$('gridInfo'); if(!el) return;
+  if(e.kind==='single') el.textContent=`Grid: ${s.grid.n} points, Δx = ${fmt(s.grid.dx,3)}, Δt = ${s.dt}. Crank–Nicolson, second order, hard walls at x = ±${fmt(s.xr[1],1)}.`;
+  else if(e.kind==='two') el.textContent='Grid: 128 × 128, Δx = 0.3125, Δt = 0.01. Split-operator FFT, second order, absorbing edges.';
+  else el.textContent=`Hilbert space dimension ${s.dim}, ${s.Meff} trajectories${s.Meff<s.Mreq?' (capped for this L)':''}, Δt = 0.05, second-order Trotter.`; }
+// --- inspector & learn ---
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function renderInspector(){
+  const e=S.exp, el=$('paneInsp');
+  el.innerHTML=`<div class="sec">Governing equations</div>${e.eqs.map(t=>`<div class="eq">\\[${esc(t)}\\]</div>`).join('')}
+  <div class="box"><b>Unit convention.</b> ${UNITS}</div>
+  <div class="sec">Definitions</div><dl class="defs">${e.defs.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+  <div class="sec">Live diagnostics</div><table class="diag"><tbody id="diagBody"></tbody></table>`;
+  typeset(el);
+}
+const sup=t=>t.replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>');
+function renderLearn(){ const e=S.exp; $('paneLearn').innerHTML=e.learn.map(([h,t])=>`<h4>${h}</h4><p>${sup(t)}</p>`).join('')+`<details><summary>Advanced: the mathematics</summary><p style="margin-top:8px">${sup(e.adv)}</p></details>`; }
+function diagRows(){
+  const e=S.exp, s=S.sim, rows=[];
+  if(e.kind==='single'){ const o=s.lastObs||s.obs();
+    rows.push(['Simulation time t',fmt(s.t,2)],['∫|ψ|² dx',o.norm.toFixed(8)],['⟨x⟩',fmtE(o.X)],['σₓ',fmt(o.sx,3)],['⟨p⟩',fmt(o.P,3)],['⟨T⟩',fmt(o.T,3)],['⟨V⟩',fmt(o.U,3)],['⟨E⟩ = ⟨T⟩ + ⟨V⟩',fmt(o.E,4)]);
+    const p=S.p;
+    if(e.id==='wave') rows.push(['σ(t) free-particle formula',fmt(p.sig*Math.sqrt(1+(s.t/(2*s.m*p.sig*p.sig))**2),3)]);
+    if(e.id==='wells'){ const L=s.levels; for(let k=0;k<Math.min(6,L.length);k++){ let c=0; const v=s.vecs[k]; let cr=0,ci=0; for(let i=0;i<s.grid.n;i++){ cr+=v[i]*s.re[i]; ci+=v[i]*s.im[i]; } c=(cr*cr+ci*ci)*s.grid.dx*s.grid.dx; rows.push([`E${'₁₂₃₄₅₆'[k]}, population`,`${fmt(L[k],4)}, ${fmt(c,3)}`]); }
+      if(p.sup&&p.n!==p.n2) rows.push(['Beat period 2π/|ΔE|',fmt(2*Math.PI/Math.abs(L[p.n2-1]-L[p.n-1]),3)]);
+      if(p.pot==='fin') rows.push(['Bound states',String(s.bound)]); }
+    if(e.id==='tunnel'){ const w=p.w/2; let R=0,T=0,I=0; for(let i=0;i<s.grid.n;i++){ const q=(s.re[i]**2+s.im[i]**2)*s.grid.dx, x=s.grid.x[i]; if(x<-w) R+=q; else if(x>w) T+=q; else I+=q; }
+      const E=p.k0*p.k0/(2*s.m); rows.push(['Reflected R',fmt(R,4)],['Inside the barrier',fmt(I,4)],['Transmitted T',fmt(T,4)],['Plane-wave T at E = k₀²/2m',fmt(tunnelT(E,p.V0,p.w,s.m),4)],['E / V₀',p.V0>0?fmt(E/p.V0,3):'–']); }
+    if(e.id==='interf') rows.push(['Fringe spacing π/k₀',p.k0>0?fmt(Math.PI/p.k0,3):'–'],['Fringe visibility 2r/(1+r²)',fmt(2*p.ratio/(1+p.ratio*p.ratio),3)]);
+    if(e.id==='measure'){ const N=s.samples.length; let P=0; for(let i=0;i<s.grid.n;i++){ const x=s.grid.x[i]; if(x>=Math.min(p.a,p.b)&&x<=Math.max(p.a,p.b)) P+=(s.re[i]**2+s.im[i]**2)*s.grid.dx; } P/=o.norm;
+      const obs=N?s.samples.filter(x=>x>=Math.min(p.a,p.b)&&x<=Math.max(p.a,p.b)).length/N:null; const h=histo(s,p.bins);
+      rows.push(['Samples drawn',String(N)],['Last outcome x',s.last==null?'–':fmt(s.last,3)],[`P(${fmt(Math.min(p.a,p.b),2)} ≤ x ≤ ${fmt(Math.max(p.a,p.b),2)}), Born rule`,fmt(P,4)],['Observed fraction in [a, b]',obs==null?'–':fmt(obs,4)],['Expected error 1/√N',N?fmt(Math.sqrt(P*(1-P)/N),4):'–'],['χ² / dof',h.chi==null?'–':fmt(h.chi,3)]); }
+    if(e.id==='decoh') rows.push(['Purity Tr ρ²',fmt(s.pur,4)],['Linear entropy 1 − Tr ρ²',fmt(1-s.pur,4)],['Coherence decay rate γd²/2',fmt(s.gamma*S.p.d*S.p.d/2,4)],['Trajectories M',String(s.M)],['Floor of the estimate 1/M',fmt(1/s.M,3)]);
+  } else if(e.kind==='two'){ const o=s.lastObs||s.observe(false); rows.push(['Simulation time t',fmt(s.t,2)],['∫|ψ|² dx₁dx₂',fmt(o.norm,6)],['⟨x₁⟩',fmt(o.X1,3)],['⟨x₂⟩',fmt(o.X2,3)],['Entanglement S₂',fmt(s.lastS2,4)]); }
+  else { const o=s.lastObs||s.observe(false); rows.push(['Simulation time t',fmt(s.t,2)],['Hilbert space dimension',String(s.dim)],['Trajectories in use',String(s.mixed?s.M:1)],['Half-chain S₂',fmt(s.lastS2,4)],['Purity of averaged state',fmt(s.lastPur,4)],['Néel imbalance I',fmt(o.imb,4)],['Magnetization ⟨σᶻ⟩',fmt(o.mag,4)]); }
+  return rows;
+}
+function updateDiag(){ const tb=$('diagBody'); if(!tb||$('paneInsp').hidden) return; const rows=diagRows(); if(tb.children.length!==rows.length){ tb.innerHTML=rows.map(()=>'<tr><td></td><td></td></tr>').join(''); } rows.forEach(([a,b],i)=>{ const tr=tb.children[i]; if(tr.children[0].textContent!==a) tr.children[0].textContent=a; if(tr.children[1].textContent!==b) tr.children[1].textContent=b; }); }
+
+// --- experiment switching ---
+function selectExp(id){ const e=expById(id)||EXPS[0]; S.exp=e; if(!store[e.id]) store[e.id]=defaults(e); S.p=store[e.id];
+  $('exps').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===e.id)));
+  if(location.hash!=='#'+e.id) history.replaceState(null,'','#'+e.id);
+  const single=e.kind==='single'; $('views').style.display=single?'':'none'; $('cams').style.display=e.kind==='spin'?'none':''; $('bCam').style.display=e.kind==='spin'?'none':'';
+  $('lHist').style.display=single?'':'none'; $('lAuto').style.display=e.kind==='spin'?'none':''; $('spinStage').hidden=e.kind!=='spin'; $('gl').style.visibility=e.kind==='spin'?'hidden':'visible';
+  renderParams(); renderInspector(); renderLearn(); rebuild(); updateCaption(); if(scene.ok){ scene.preset('persp',true); $('cams').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v==='persp'))); }
+  S.running=!(e.startPaused||reduceMotion); setPlay();
+}
+window.addEventListener('hashchange',()=>{ const id=location.hash.slice(1); if(expById(id)&&(!S.exp||S.exp.id!==id)) selectExp(id); });
+function rebuild(){
+  const e=S.exp; S.sim=e.build(S.p); S.frame=0; resetPlotScales(); const s=S.sim;
+  if(e.kind==='single'){ const d=s.display(); let am=0,dm=0; for(let i=0;i<s.grid.n;i++){ am=Math.max(am,Math.sqrt(d.dens[i])); dm=Math.max(dm,d.dens[i]); } S.ampRef=am||1; S.densRef=dm||1;
+    if(scene.ok){ scene.dist=1; scene.setupSingle(s.grid,s.xr); scene.setPotential(s.V,s.Vtop); scene.setMarker(null); scene.setBars(null); } }
+  else if(e.kind==='two'){ let dm=0; for(let q=0;q<s.re.length;q++) dm=Math.max(dm,s.re[q]**2+s.im[q]**2); S.densRef=dm||1; if(scene.ok){ scene.dist=1.5; scene.setupTwo(s.N); } }
+  else { if(window.__spinU&&window.__spinU.length===s.L){ s.u=Float64Array.from(window.__spinU); s.buildDiag(); s.setProduct(s.bits); } window.__spinU=null; buildSites(); }
+  gridInfo(); recReset();
+}
+// --- measurement ---
+function measure(k){ const s=S.sim; for(let j=0;j<k;j++){ const x=sampleOnce(s); s.samples.push(x); s.last=x; }
+  if(k===1&&S.p.collapse){ s.re.fill(0); s.im.fill(0); gaussPacket(s.grid,s.last,0.3,0,s.re,s.im); normalize(s.grid,s.re,s.im); let dm=0; for(let i=0;i<s.grid.n;i++) dm=Math.max(dm,s.re[i]**2); S.densRef=dm; S.ampRef=Math.sqrt(dm); } }
+// --- spin stage ---
+function buildSites(){ const el=$('sites'), s=S.sim; el.innerHTML=''; for(let j=0;j<s.L;j++){ const b=document.createElement('button'); b.className='site'; b.type='button'; b.innerHTML='<span></span><em>'+(j+1)+'</em>';
+  b.onclick=()=>{ const bits=s.bits.slice(); bits[j]=1-bits[j]; window.__spinBits=bits; S.p.init='custom'; renderParams(); rebuild(); }; el.appendChild(b); } }
+function restartSpin(){ recReset(); const s=S.sim; s.allocate(); s.setProduct(s.bits); const o=s.observe(true); s.series=[[0,o.S2,o.purity,o.imb,o.mag]]; s.sS2=[[0,o.S2]]; s.hist=[Float32Array.from(o.sz)]; s.stride=1; s.lastS2=o.S2; s.lastPur=o.purity; }
+const heatOff=document.createElement('canvas');
+function drawSpinStage(o){ const s=S.sim, sites=$('sites').children;
+  for(let j=0;j<sites.length;j++){ const v=o.sz[j], sp=sites[j].firstChild; sp.style.background=v>=0?C.c2:C.pot; sp.style.transform=`scaleY(${-v})`; sites[j].setAttribute('aria-label',`Site ${j+1}: ⟨σᶻ⟩ = ${fmt(v,2)}. Starts ${s.bits[j]?'up':'down'}. Click to flip it in the starting state.`); }
+  const rows=s.hist.length, L=s.L; heatOff.width=L; heatOff.height=Math.max(1,rows); const c2=heatOff.getContext('2d'), img=c2.createImageData(L,Math.max(1,rows)), bg=C.rgb.panel, up=C.rgb.c2, dn=C.rgb.pot;
+  for(let r=0;r<rows;r++) for(let j=0;j<L;j++){ const v=s.hist[r][j], c=v>=0?up:dn, a=Math.min(1,Math.abs(v)), k=(r*L+j)*4; img.data[k]=bg[0]+(c[0]-bg[0])*a; img.data[k+1]=bg[1]+(c[1]-bg[1])*a; img.data[k+2]=bg[2]+(c[2]-bg[2])*a; img.data[k+3]=255; }
+  c2.putImageData(img,0,0); const {ctx,w,h}=fitCanvas($('heat')); ctx.clearRect(0,0,w,h); ctx.imageSmoothingEnabled=false; const hh=h*Math.min(1,rows/240); ctx.drawImage(heatOff,0,0,w,hh);
+  ctx.fillStyle=C.ink2; ctx.font='11px Figtree, sans-serif'; ctx.fillText(`t = 0`,6,14); const tt=`t = ${fmt(s.t,1)}`; ctx.fillText(tt,6,Math.min(h-6,hh+12));
+  $('viewCap').textContent='Blue is spin up, orange is spin down. Sites run across, time runs down.'; }
+// --- plots per experiment ---
+const rhoOff=document.createElement('canvas'); rhoOff.width=rhoOff.height=120; let rhoCache=null;
+function plotsFor(){
+  const e=S.exp, s=S.sim, p=S.p;
+  if(e.kind==='single'){
+    if(e.id==='wells'){ return stdPlots(s,null,{hlines:[{y:s.lastObs.E,color:C.accent,label:'⟨E⟩',legend:true,tag:'⟨E⟩',left:true}].concat(s.levels.filter(v=>v<=s.Vtop).map((v,k)=>({y:v,color:C.ink2,dash:[4,4],width:1,tag:'n = '+(k+1),label:k===0?'levels':null,legend:k===0,fit:false})))}); }
+    if(e.id==='tunnel'){ return stdPlots(s,null,{hlines:[{y:s.lastObs.E,color:C.accent,label:'⟨E⟩',legend:true,tag:'⟨E⟩',left:true},{y:p.V0,color:C.pot,dash:[4,4],tag:'V₀',fit:false}]}); }
+    if(e.id==='interf'){ s.parts(); const pl=stdPlots(s,[{y:s.d1,color:C.c2,label:'|ψ₁|²',width:1.2},{y:s.d2,color:C.pot,label:'r²|ψ₂|²',width:1.2},{y:s.cross,color:C.ink2,dash:[4,3],label:'cross term',width:1.2}]); pl[0].zeroBase=false; return pl; }
+    if(e.id==='measure'){ const h=histo(s,p.bins); const pl=stdPlots(s,[{bars:true,edges:h.edges,y:h.dens,color:C.c2,label:'observed',barFill:true,width:1.4},{bars:true,edges:h.edges,y:h.expD,color:C.ink2,dash:[3,3],label:'Born expectation',width:1.1}]);
+      pl[0].vlines=[{x:Math.min(p.a,p.b),color:C.good,dash:[4,3]},{x:Math.max(p.a,p.b),color:C.good,dash:[4,3]}].concat(s.last!=null?[{x:s.last,color:C.c2,width:2}]:[]); return [pl[0],pl[1],pl[2],h]; }
+    if(e.id==='decoh'){
+      const g=s.grid; const A={title:'Probability density',x:g.x,xr:s.xr,xlabel:'x (dimensionless length)',ylabel:'|ψ|²',zeroBase:true,series:[{y:s.dens,color:C.accent,fill:true,label:'with environment (ensemble)'},{y:s.pd,color:C.c2,dash:[5,3],label:'no environment',width:1.3},{y:s.td,color:C.ink2,label:'one trajectory',width:1}]};
+      const win=Math.min(s.xr[1],S.p.d/2+4*S.p.sig+4);
+      if(!rhoCache||S.frame%3===0){ const nd=120, {rr,ri}=s.rho(nd,-win,win); let mx=0; for(let a=0;a<nd;a++) mx=Math.max(mx,rr[a*nd+a]); const c=rhoOff.getContext('2d'), img=c.createImageData(nd,nd), bg=C.rgb.panel;
+        for(let a=0;a<nd;a++) for(let b=0;b<nd;b++){ const q=a*nd+b, m=Math.pow(Math.min(1,Math.sqrt(rr[q]*rr[q]+ri[q]*ri[q])/(mx||1)),0.55), L=LUT[phIdx(rr[q],ri[q])], k=((nd-1-b)*nd+a)*4; img.data[k]=bg[0]+(L[0]*255-bg[0])*m; img.data[k+1]=bg[1]+(L[1]*255-bg[1])*m; img.data[k+2]=bg[2]+(L[2]*255-bg[2])*m; img.data[k+3]=255; }
+        c.putImageData(img,0,0); rhoCache=true; }
+      const B={title:'Density matrix ρ(x, x′)',image:rhoOff,xr:[-win,win],xlabel:'x',ylabel:'x′',series:[]};
+      const ts=s.series, tx=ts.map(r=>r[0]);
+      const Cc={title:'Purity over time',x:tx,xr:[0,Math.max(4,s.t)],xlabel:'t',ylabel:'',yr:[0,1.05],series:[{y:ts.map(r=>r[1]),color:C.accent,label:'Tr ρ²'},{y:ts.map(r=>r[2]),color:C.pot,label:'1 − Tr ρ²'}],hlines:[{y:1/s.M,color:C.ink2,dash:[3,3],tag:'1/M',fit:false}]};
+      return [A,B,Cc]; }
+    return stdPlots(s);
+  }
+  if(e.kind==='two'){ const o=s.lastObs, x=s.x;
+    const A={title:'Single-particle densities',x,xr:[-20,20],xlabel:'x',ylabel:'density',zeroBase:true,series:+p.stat===0?[{y:o.n1,color:C.c2,label:'particle 1'},{y:o.n2,color:C.pot,label:'particle 2'}]:[{y:o.n1.map((v,i)=>(v+o.n2[i])/2),color:C.accent,label:'one-particle density',fill:true}]};
+    const tx=s.series.map(r=>r[0]);
+    const B={title:'Entanglement over time',x:tx,xr:[0,Math.max(4,s.t)],xlabel:'t',ylabel:'S₂',zeroBase:true,minHi:0.8,series:[{y:s.series.map(r=>r[1]),color:C.accent,label:'S₂'}],hlines:+p.stat!==0?[{y:Math.LN2,color:C.ink2,dash:[3,3],tag:'ln 2',fit:true}]:[]};
+    const r=new Float64Array(161), U=new Float64Array(161), Ve=new Float64Array(161); for(let i=0;i<161;i++){ r[i]=-20+i*0.25; U[i]=s.U0*Math.exp(-r[i]*r[i]/(2*s.a*s.a)); Ve[i]=s.vext(r[i]); }
+    const Cc={title:'Interaction and potential',x:r,xr:[-20,20],xlabel:'x₁ − x₂ (interaction) or x (potential)',ylabel:'energy',zeroBase:true,series:[{y:U,color:C.accent,label:'U(x₁ − x₂)'},{y:Ve,color:C.pot,label:'V(x)'}]};
+    return [A,B,Cc]; }
+  const tx=s.series.map(r=>r[0]), xr=[0,Math.max(4,s.t)];
+  return [{title:'Half-chain entanglement',x:s.sS2.map(r=>r[0]),xr,xlabel:'t',ylabel:'S₂',zeroBase:true,minHi:1,series:[{y:s.sS2.map(r=>r[1]),color:C.accent,label:'S₂ (trajectory average)'}],hlines:[{y:Math.floor(s.L/2)*Math.LN2,color:C.ink2,dash:[3,3],tag:'maximum',fit:false}]},
+    {title:'Purity of the averaged state',x:tx,xr,xlabel:'t',ylabel:'Tr ρ²',yr:[0,1.05],series:[{y:s.series.map(r=>r[2]),color:C.c2,label:'Tr ρ²'}]},
+    {title:'Imbalance and magnetization',x:tx,xr,xlabel:'t',ylabel:'',yr:[-1.05,1.05],series:[{y:s.series.map(r=>r[3]),color:C.pot,label:'Néel imbalance'},{y:s.series.map(r=>r[4]),color:C.ink2,label:'⟨σᶻ⟩',dash:[4,3]}]}];
+}
+// --- main loop ---
+function frame(){
+  try{
+    const e=S.exp, s=S.sim; if(!e||!s){ requestAnimationFrame(frame); return; }
+    const W=$('stage').clientWidth, H=$('stage').clientHeight;
+    if(e.kind==='single'){
+      if(S.running) s.step(Math.max(1,Math.round(4*S.speed)));
+      if(e.id==='decoh'&&S.running&&S.frame%4===0) s.record();
+      s.lastObs=s.obs(); const d=s.display();
+      let am=0,dm=0; for(let i=0;i<s.grid.n;i++){ dm=Math.max(dm,d.dens[i]); const a=Math.sqrt(d.re[i]**2+d.im[i]**2); if(a>am) am=a; }
+      if(S.auto){ S.ampRef=Math.max(am,S.ampRef*0.97,1e-6); S.densRef=Math.max(dm,S.densRef*0.97,1e-6); }
+      const sc={A:2.4/S.ampRef,D:3.2/S.densRef};
+      if(scene.ok){ scene.updateSingle(d,S.view,sc); if(S.running&&S.frame%2===0) scene.pushHistory(d.dens,sc.D,S.hist); else if(scene.hist.visible) scene.renderHistory(sc.D);
+        if(e.id==='measure'){ scene.setMarker(s.last); } scene.render(W,H); }
+      const pl=plotsFor(); if(e.id==='measure'&&scene.ok&&S.frame%3===0){ const h=pl[3]; scene.setBars(s.samples.length?h.edges:null,h.dens,sc.D); }
+      for(let k=0;k<3;k++) drawPlot(k,pl[k]);
+    } else if(e.kind==='two'){
+      if(S.running){ s.step(Math.max(1,Math.round(2*S.speed))); }
+      const withS=S.running&&S.frame%5===0; s.lastObs=s.observe(withS); if(withS){ s.lastS2=s.lastObs.S2; s.series.push([s.t,s.lastS2]); }
+      let dm=0; if(S.auto){ for(let q=0;q<s.re.length;q++) dm=Math.max(dm,s.re[q]**2+s.im[q]**2); S.densRef=Math.max(dm,S.densRef*0.97,1e-9); }
+      if(scene.ok){ let cm=0; for(let q=0;q<s.re.length;q+=3) cm=Math.max(cm,s.re[q]**2+s.im[q]**2); scene.updateTwo(s.re,s.im,3.6/S.densRef,cm||1); scene.render(W,H); }
+      const pl=plotsFor(); for(let k=0;k<3;k++) drawPlot(k,pl[k]);
+    } else {
+      if(S.running) s.step(Math.max(1,Math.round(2*S.speed)));
+      const withS=S.running&&S.frame%4===0; const o=s.observe(withS); s.lastObs=o;
+      if(withS){ s.lastS2=o.S2; s.lastPur=o.purity; s.sS2.push([s.t,o.S2]); if(s.sS2.length>1000) s.sS2=s.sS2.filter((_,i)=>i%2===0); }
+      if(S.running){ s.series.push([s.t,withS?o.S2:s.lastS2,s.lastPur,o.imb,o.mag]); if(s.series.length>2000) s.series=s.series.filter((_,i)=>i%2===0);
+        if(S.frame%s.stride===0){ s.hist.push(Float32Array.from(o.sz)); if(s.hist.length>=240){ s.hist=s.hist.filter((_,i)=>i%2===0); s.stride*=2; } } }
+      drawSpinStage(o); const pl=plotsFor(); for(let k=0;k<3;k++) drawPlot(k,pl[k]);
+    }
+    if(S.running||!S.rec||!S.rec.length) recPush();
+    if(S.frame%6===0) updateDiag();
+    S.frame++;
+  }catch(err){ console.error(err); }
+  requestAnimationFrame(frame);
+}
+if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ readTheme(); if(scene.ok) scene.retheme(); rhoCache=null; });
+// ================= Recording & export =================
+let dlNS=null;
+(async()=>{ try{ if(window.claude&&typeof window.claude.use==='function') dlNS=await window.claude.use('downloads'); }catch(e){ dlNS=null; } })();
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2600); }
+function copyFallback(name,text){ $('copyName').textContent=name; $('copyText').value=text.length>400000?text.slice(0,400000)+'\n…':text; $('copyDlg').showModal(); }
+$('copyBtn').onclick=async()=>{ const ta=$('copyText'); try{ await navigator.clipboard.writeText(ta.value); toast('Copied.'); }catch(e){ ta.select(); try{ document.execCommand('copy'); toast('Copied.'); }catch(_){ toast('Select the text and copy it by hand.'); } } };
+async function saveFile(name,text){
+  if(dlNS){ try{ await dlNS.save({filename:name,data:text}); toast('Saved '+name+'.'); }
+    catch(e){ const c=e&&e.code; if(c==='declined') toast('Download cancelled.'); else if(c==='rate_limited') toast('A save prompt is already open.'); else copyFallback(name,text); } return; }
+  if(window.claude){ copyFallback(name,text); return; } // inside a viewer without downloads: anchors are inert
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:name.endsWith('.json')?'application/json':'text/csv'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); toast('Saved '+name+'.');
+}
+const num=v=>v==null||!isFinite(v)?'':String(Number((+v).toPrecision(10)));
+function csv(head,rows){ return head.join(',')+'\n'+rows.map(r=>r.map(num).join(',')).join('\n')+'\n'; }
+// time series columns per experiment
+function recCols(){ const e=S.exp, s=S.sim;
+  if(e.kind==='single'){ const c=['t','norm','x_mean','sigma_x','p_mean','T_kinetic','V_mean','E_mean'];
+    if(e.id==='tunnel') c.push('R_reflected','P_inside','T_transmitted');
+    if(e.id==='wells') for(let k=1;k<=Math.min(4,s.levels.length);k++) c.push('population_'+k);
+    if(e.id==='interf') c.push('visibility_formula');
+    if(e.id==='decoh') c.push('purity','linear_entropy');
+    if(e.id==='measure') c.push('samples_drawn');
+    return c; }
+  if(e.kind==='two') return ['t','norm','x1_mean','x2_mean','S2'];
+  const c=['t','S2_half_chain','purity','imbalance','magnetization']; for(let j=1;j<=s.L;j++) c.push('sz_'+j); return c; }
+function recRow(){ const e=S.exp, s=S.sim, p=S.p;
+  if(e.kind==='single'){ const o=s.lastObs||s.obs(); const r=[s.t,o.norm,o.X,o.sx,o.P,o.T,o.U,o.E];
+    if(e.id==='tunnel'){ const w=p.w/2; let R=0,T=0,I=0; for(let i=0;i<s.grid.n;i++){ const q=(s.re[i]**2+s.im[i]**2)*s.grid.dx, x=s.grid.x[i]; if(x<-w) R+=q; else if(x>w) T+=q; else I+=q; } r.push(R,I,T); }
+    if(e.id==='wells') for(let k=0;k<Math.min(4,s.levels.length);k++){ const v=s.vecs[k]; let cr=0,ci=0; for(let i=0;i<s.grid.n;i++){ cr+=v[i]*s.re[i]; ci+=v[i]*s.im[i]; } r.push((cr*cr+ci*ci)*s.grid.dx*s.grid.dx); }
+    if(e.id==='interf') r.push(2*p.ratio/(1+p.ratio*p.ratio));
+    if(e.id==='decoh') r.push(s.pur,1-s.pur);
+    if(e.id==='measure') r.push(s.samples.length);
+    return r; }
+  if(e.kind==='two'){ const o=s.lastObs; return [s.t,o.norm,o.X1,o.X2,s.lastS2]; }
+  const o=s.lastObs; return [s.t,s.lastS2,s.lastPur,o.imb,o.mag].concat(Array.from(o.sz)); }
+function recReset(){ S.rec=[]; S.recEvery=1; S.recTick=0; }
+function recPush(){ if(!S.rec) recReset(); if(S.recTick++%S.recEvery) return; S.rec.push(recRow()); if(S.rec.length>=20000){ S.rec=S.rec.filter((_,i)=>i%2===0); S.recEvery*=2; } }
+function snapshot(){ const e=S.exp, s=S.sim;
+  if(e.kind==='single'){ const g=s.grid, d=s.display(), head=['x','re_psi','im_psi','abs2_psi','V']; const rows=[];
+    if(e.id==='interf') s.parts();
+    if(e.id==='decoh'){ head[1]='re_psi_trajectory1'; head[2]='im_psi_trajectory1'; head[3]='abs2_psi_trajectory1'; head.push('density_ensemble','density_no_environment'); }
+    if(e.id==='interf') head.push('abs2_psi1_part','abs2_psi2_part','cross_term');
+    for(let i=0;i<g.n;i++){ const r=[g.x[i],d.re[i],d.im[i],d.re[i]**2+d.im[i]**2,s.V[i]];
+      if(e.id==='decoh') r.push(s.dens[i],s.pd[i]); if(e.id==='interf') r.push(s.d1[i],s.d2[i],s.cross[i]); rows.push(r); }
+    return csv(head,rows); }
+  if(e.kind==='two'){ const N=s.N, rows=[]; for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const q=i*N+j; rows.push([s.x[i],s.x[j],s.re[q],s.im[q],s.re[q]**2+s.im[q]**2]); } return csv(['x1','x2','re_psi','im_psi','abs2_psi'],rows); }
+  const o=s.lastObs, rows=[]; for(let j=0;j<s.L;j++) rows.push([j+1,o.sz[j],s.bits[j],s.u[j]*s.Wd]); return csv(['site','sz_mean','initial_up','field_h'],rows); }
+function runJSON(){ const e=S.exp, s=S.sim, out={app:'Wavefunction lab',format:1,experiment:e.id,title:e.title,units:'hbar = 1, dimensionless',exportedAt:new Date().toISOString(),time:s.t,params:Object.assign({},S.p)};
+  if(e.kind==='single') out.grid={points:s.grid.n,dx:s.grid.dx,dt:s.dt,xmin:s.xr[0],xmax:s.xr[1],walls:'hard',method:'Crank-Nicolson'};
+  if(e.kind==='two') out.grid={points:'128x128',dx:s.dx,dt:s.dt,method:'split-operator FFT',edges:'absorbing'};
+  if(e.kind==='spin'){ out.grid={hilbertDim:s.dim,trajectories:s.Meff,dt:s.dt,method:'second-order Trotter, quantum trajectories'}; out.initialBits=s.bits.slice(); out.disorderU=Array.from(s.u); }
+  if(e.id==='measure') out.samples=s.samples.length;
+  return JSON.stringify(out,null,2)+'\n'; }
+function fname(kind,ext){ return `wavefunction-lab_${S.exp.id}_${kind}_t${fmt(S.sim.t,2).replace('−','-')}.${ext}`; }
+function doExport(x){
+  if(x==='series'){ if(!S.rec||!S.rec.length) recPush(); saveFile(fname('timeseries','csv'),csv(recCols(),S.rec)); }
+  else if(x==='snap') saveFile(fname('state','csv'),snapshot());
+  else if(x==='samples'){ const s=S.sim; if(!s.samples||!s.samples.length){ toast('No samples yet. Press Measure first.'); return; } saveFile(fname('samples','csv'),csv(['index','x'],s.samples.map((v,i)=>[i+1,v]))); }
+  else if(x==='json') saveFile(fname('params','json'),runJSON());
+  else if(x==='load') $('jsonIn').click();
+}
+function closeMenu(){ $('expMenu').hidden=true; $('bExport').setAttribute('aria-expanded','false'); }
+$('bExport').onclick=e=>{ e.stopPropagation(); const m=$('expMenu'); const open=m.hidden; m.hidden=!open; $('bExport').setAttribute('aria-expanded',String(open)); $('mSamples').hidden=S.exp.id!=='measure'; if(open) m.querySelector('button').focus(); };
+$('expMenu').addEventListener('click',e=>{ const b=e.target.closest('button[data-x]'); if(!b) return; closeMenu(); doExport(b.dataset.x); });
+document.addEventListener('click',e=>{ if(!e.target.closest('.expwrap')) closeMenu(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeMenu(); });
+$('jsonIn').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); const ex=expById(j.experiment); if(!ex||typeof j.params!=='object') throw new Error('That file isn’t a Wavefunction lab parameter file.');
+    const p=defaults(ex); ex.params.forEach(q=>{ if(!q.key||!(q.key in j.params)) return; const v=j.params[q.key];
+      if(q.type==='range'&&isFinite(+v)) p[q.key]=Math.min(q.max,Math.max(q.min,+v));
+      else if(q.type==='select'&&q.options.some(o=>o[0]===String(v))) p[q.key]=String(v);
+      else if(q.type==='check') p[q.key]=!!v; });
+    store[ex.id]=p; window.__spinBits=Array.isArray(j.initialBits)?j.initialBits.map(b=>b?1:0):null; window.__spinU=Array.isArray(j.disorderU)?j.disorderU.map(Number):null;
+    selectExp(ex.id); toast(`Loaded ${ex.title} parameters.`);
+  }catch(err){ toast(err.message&&err.message.startsWith('That')?err.message:'Couldn’t read that file. Choose a JSON file exported from this lab.'); } };
+
+selectExp((location.hash||'#wave').slice(1));
+requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
