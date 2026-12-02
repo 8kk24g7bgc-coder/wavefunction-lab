@@ -2,7 +2,14 @@
 
 An interactive quantum mechanics lab that runs entirely in the browser. It solves the time-dependent Schrödinger equation in real time and shows the wavefunction in 3D: Re ψ and Im ψ trace a spiral around the x axis, with |ψ|² drawn as a ribbon coloured by phase.
 
-**Live demo:** https://YOUR-USERNAME.github.io/wavefunction-lab/
+**Live demo:** https://8kk24g7bgc-coder.github.io/wavefunction-lab/
+
+
+
+https://github.com/user-attachments/assets/f5887783-0dcc-485a-9284-8718894a6c59
+
+
+
 
 ![Wavefunction lab, interference experiment](screenshot.png)
 
